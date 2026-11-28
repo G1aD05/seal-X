@@ -370,8 +370,6 @@ const ADMIN_SECTIONS = [
   { re: /^ring upload/i,          g: 't1', kw: 'shop rings grant access publish' },
   { re: /^image perms/i,          g: 't1', kw: 'gif images upload chat grant access' },
   { re: /^add game/i,             g: 't1', kw: 'zip upload folder thumbnail files games tools' },
-  { re: /^data backup/i,          g: 't1', kw: 'restore download json save' },
-  { re: /^export full site/i,     g: 't1', kw: 'zip migrate download host' },
   { re: /^tier 2$/i,              g: 't2', kw: 'password yellow name color cosmetic' },
   { re: /^user management/i,      g: 't3', kw: 'ban suspend mute escalate password logout users accounts moderate jail' },
   { re: /^tier 1 admins/i,        g: 't3', kw: 'grant revoke admin promote' },
@@ -385,7 +383,9 @@ const ADMIN_SECTIONS = [
   { re: /^frontman\W+revoke seals/i, g: 't6', kw: 'take remove currency coins balance money deduct' },
   { re: /^frontman\W+tier 4/i,      g: 't6', kw: 'grant revoke admin promote senior' },
   { re: /^frontman\W+overseers/i,   g: 't6', kw: 'grant revoke admin promote owner' },
-  { re: /^frontman\W+chat monitor/i, g: 't6', kw: 'messages dm read view rooms conversations' }
+  { re: /^frontman\W+chat monitor/i, g: 't6', kw: 'messages dm read view rooms conversations' },
+  { re: /^data backup/i,          g: 't6', kw: 'restore download json save database db' },
+  { re: /^export full site/i,     g: 't6', kw: 'zip migrate download host database db' }
 ];
 let ADMIN_ACTIVE_TAB = 'all';
 

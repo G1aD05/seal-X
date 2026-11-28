@@ -4865,7 +4865,9 @@ collectionRoutes('tools');
 
 // ── backup (so you can get at db.json without needing Render's
 // paid-only Shell tab, or any shell at all) ──────────────────────
-app.get('/api/admin/backup', requireAdmin, (req, res) => {
+// Downloading, restoring and exporting the database are Tier 6 only: the file holds every account
+// (password hashes included) and a restore replaces all of it.
+app.get('/api/admin/backup', requireTier6, (req, res) => {
   const stamp = new Date().toISOString().slice(0, 10);
   res.setHeader('Content-Disposition', `attachment; filename="seal-backup-${stamp}.json"`);
   res.json(readDB());
@@ -4873,7 +4875,7 @@ app.get('/api/admin/backup', requireAdmin, (req, res) => {
 
 // Restore from a previously downloaded backup. Overwrites everything —
 // users, games, tools, chat, banner, popup — with what's in the file.
-app.post('/api/admin/restore', requireAdmin, (req, res) => {
+app.post('/api/admin/restore', requireTier6, (req, res) => {
   const incoming = req.body;
   if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
     return res.status(400).json({ error: 'That doesn\'t look like a valid backup file.' });
@@ -4897,8 +4899,8 @@ app.post('/api/admin/restore', requireAdmin, (req, res) => {
 // Everything under public/ (games, tools, icons, the app itself) plus
 // the data backup, streamed as one .zip. Streaming means it doesn't
 // buffer the whole thing in memory first, so this is fine even with
-// a large games/ folder.
-app.get('/api/admin/export', requireAdmin, (req, res) => {
+// a large games/ folder. It contains data/db.json, so it is Tier 6 only like the backup.
+app.get('/api/admin/export', requireTier6, (req, res) => {
   const stamp = new Date().toISOString().slice(0, 10);
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', `attachment; filename="seal-site-export-${stamp}.zip"`);
