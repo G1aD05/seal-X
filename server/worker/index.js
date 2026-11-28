@@ -21,6 +21,12 @@
 //     the server so it doesn't go to sleep;
 //   * while it IS asleep/waking, /api/* requests get a clear 503 {waking:true} JSON answer
 //     (instead of a bare 502) and js/server-wake.js shows the visitor a "waking up" notice.
+//
+// Server swapping: besides ORIGIN, wrangler.toml can list FALLBACK_ORIGINS (comma separated).
+// When a request can't reach the current server (connection error, a few-seconds timeout, or
+// a gateway 502/503/504 page) the Worker retries it on the next server, and remembers for a
+// short while which server just failed so later requests skip it. See fetchWithFailover().
+// For logins and data to carry over, every server must share the same MONGODB_URI and SESSION_SECRET.
 
 import manifest from "./split-manifest.json";
 
@@ -51,23 +57,22 @@ export default {
       if (asset.status !== 404) return asset;
     }
 
-    const origin = new URL(env.ORIGIN);
-    const target = new URL(url.pathname + url.search, origin);
-
     const headers = new Headers(request.headers);
     headers.set("X-Forwarded-Host", url.host);
     headers.set("X-Forwarded-Proto", "https");
 
-    let upstream;
+    // With fallback servers the body may have to be sent more than once, so read it into
+    // memory first. With a single server it is streamed straight through, as before.
+    const hasBody = request.method !== "GET" && request.method !== "HEAD";
+    const body = hasBody && originList(env).length > 1 ? await request.arrayBuffer() : request.body;
+
+    let upstream, origin;
     try {
-      upstream = await fetch(
-        new Request(target, {
-          method: request.method,
-          headers,
-          body: request.body,
-          redirect: "manual",
-        })
-      );
+      ({ res: upstream, origin } = await fetchWithFailover(env, url.pathname + url.search, {
+        method: request.method,
+        headers,
+        body,
+      }));
     } catch (err) {
       return wakingResponse(url);
     }
@@ -85,9 +90,12 @@ export default {
 
     // Keep redirects on the workers.dev origin.
     const loc = res.headers.get("Location");
-    if (loc && loc.startsWith(origin.origin)) {
-      res.headers.set("Location", url.origin + loc.slice(origin.origin.length));
+    if (loc && loc.startsWith(origin)) {
+      res.headers.set("Location", url.origin + loc.slice(origin.length));
     }
+
+    // Which server answered (1 = ORIGIN, 2+ = FALLBACK_ORIGINS in order), handy for checking a swap happened.
+    res.headers.set("X-Seal-Server", String(originList(env).indexOf(origin) + 1));
 
     // Host-only cookies: drop any Domain= attribute the server might set.
     const cookies = upstream.headers.getSetCookie ? upstream.headers.getSetCookie() : [];
@@ -128,7 +136,8 @@ async function tier6Gate(request, env) {
 
   let isTier6 = false;
   try {
-    const res = await fetch(new URL("/api/session", env.ORIGIN), {
+    const { res } = await fetchWithFailover(env, "/api/session", {
+      method: "GET",
       headers: { Cookie: cookie, "User-Agent": "seal-worker-tier6-check", "Cache-Control": "no-cache" },
       cf: { cacheTtl: 0 },
     });
@@ -148,18 +157,111 @@ const PING_PATH = "/api/banner";
 
 // Runs from the Cron Trigger. Any response from the app counts: the point is that the instance
 // receives traffic. If it was already asleep this request is what wakes it (can take ~1 min).
+// Every configured server is pinged (not just the first), so a sleeping fallback is already awake
+// by the time it is needed.
 async function keepAlive(env) {
-  const started = Date.now();
-  try {
-    const res = await fetch(new URL(PING_PATH, env.ORIGIN), {
-      headers: { "User-Agent": "seal-keepalive", "Cache-Control": "no-cache" },
-      cf: { cacheTtl: 0 },
-    });
-    await res.arrayBuffer(); // drain so the connection closes cleanly
-    console.log(`[keepalive] ${res.status} in ${Date.now() - started}ms`);
-  } catch (err) {
-    console.error(`[keepalive] failed after ${Date.now() - started}ms: ${err && err.message}`);
+  await Promise.allSettled(originList(env).map(async (origin) => {
+    const started = Date.now();
+    try {
+      const res = await fetch(new URL(PING_PATH, origin), {
+        headers: { "User-Agent": "seal-keepalive", "Cache-Control": "no-cache" },
+        cf: { cacheTtl: 0 },
+      });
+      await res.arrayBuffer(); // drain so the connection closes cleanly
+      console.log(`[keepalive] ${origin} ${res.status} in ${Date.now() - started}ms`);
+    } catch (err) {
+      console.error(`[keepalive] ${origin} failed after ${Date.now() - started}ms: ${err && err.message}`);
+    }
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Server swapping. env.ORIGIN is the main server; env.FALLBACK_ORIGINS (optional, comma separated)
+// holds backups. fetchWithFailover() tries them in order, healthy ones first.
+//
+//  * A server counts as failed when the connection errors out, when it doesn't start answering
+//    within ATTEMPT_TIMEOUT_MS, or when it returns Render's non-JSON 502/503/504 page (the app
+//    itself always answers JSON). The request then goes to the next server.
+//  * A failed server is skipped for DOWN_FOR_MS so every request doesn't pay the timeout again.
+//    That memory lives in this Worker instance only, which is fine: it is just an optimisation.
+//  * The last server in the list is always tried with no timeout, so a single slow-waking server
+//    behaves exactly as it did before there were fallbacks.
+//  * Requests that change things (POST/PUT/PATCH/DELETE) are only moved on after a real
+//    connection error or a 502/503, never after a timeout or 504, because the first server may
+//    already be processing them and a retry elsewhere could do the work twice.
+// ---------------------------------------------------------------------------
+const ATTEMPT_TIMEOUT_MS = 8000;
+const DOWN_FOR_MS = 30000;
+const downUntil = new Map(); // origin -> timestamp until which it is skipped
+
+// Valid, de-duplicated server origins in priority order (https://host, no path or trailing slash).
+function originList(env) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of [env.ORIGIN, ...String(env.FALLBACK_ORIGINS || "").split(",")]) {
+    const text = String(raw || "").trim();
+    if (!text) continue;
+    let origin;
+    try { origin = new URL(text).origin; } catch { console.error(`[origins] ignoring invalid server URL: ${text}`); continue; }
+    if (!seen.has(origin)) { seen.add(origin); out.push(origin); }
   }
+  return out;
+}
+
+// Servers not currently marked as failed first (in configured order), then the failed ones.
+function orderedOrigins(env) {
+  const now = Date.now();
+  const all = originList(env);
+  const healthy = all.filter((o) => (downUntil.get(o) || 0) <= now);
+  return healthy.concat(all.filter((o) => !healthy.includes(o)));
+}
+
+function isGatewayFailure(res) {
+  return [502, 503, 504].includes(res.status) && !/json/i.test(res.headers.get("Content-Type") || "");
+}
+
+// Like fetch(new URL(pathAndQuery, server), init), but moves on to the next server when one is
+// unreachable. Resolves to { res, origin }. Throws only if every server failed to connect.
+// A final server that answers with a gateway error is returned as-is for the caller to handle.
+async function fetchWithFailover(env, pathAndQuery, init) {
+  const method = String(init.method || "GET").toUpperCase();
+  const idempotent = method === "GET" || method === "HEAD" || method === "OPTIONS";
+  const list = orderedOrigins(env);
+  if (!list.length) throw new Error("no valid ORIGIN configured");
+
+  let lastError = null;
+  for (let i = 0; i < list.length; i++) {
+    const origin = list[i];
+    const isLast = i === list.length - 1;
+    const ctl = new AbortController();
+    const timer = !isLast && idempotent ? setTimeout(() => ctl.abort(), ATTEMPT_TIMEOUT_MS) : null;
+
+    let res;
+    try {
+      res = await fetch(new URL(pathAndQuery, origin), { ...init, redirect: "manual", signal: ctl.signal });
+    } catch (err) {
+      lastError = err;
+      downUntil.set(origin, Date.now() + DOWN_FOR_MS);
+      console.error(`[failover] ${origin} unreachable: ${err && err.message}`);
+      continue;
+    } finally {
+      if (timer) clearTimeout(timer); // headers arrived (or it failed): a long-lived stream must not be aborted later
+    }
+
+    if (isGatewayFailure(res)) {
+      downUntil.set(origin, Date.now() + DOWN_FOR_MS);
+      if (!isLast && (idempotent || res.status !== 504)) {
+        console.error(`[failover] ${origin} answered ${res.status}, trying the next server`);
+        try { await res.body?.cancel(); } catch { /* ignore */ }
+        lastError = new Error(`${origin} answered ${res.status}`);
+        continue;
+      }
+    } else {
+      downUntil.delete(origin);
+    }
+    return { res, origin };
+  }
+  throw lastError || new Error("no server reachable");
 }
 
 // Answer used while the Render server is asleep / booting / unreachable.
