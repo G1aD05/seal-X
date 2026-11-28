@@ -84,7 +84,7 @@ async function refreshUI() {
     const tierClass = sealTierClassFor(CURRENT_USER);
     if (tierClass) $('user-label').classList.add(tierClass);
     applyAvatarVisual($('user-avatar'), user, CURRENT_USER.avatarColor, CURRENT_USER.avatarImage, CURRENT_USER.avatarPosition, CURRENT_USER.ringImage);
-    $('admin-btn').classList.toggle('hidden', !CURRENT_USER.isAdmin);
+    $('admin-btn').classList.toggle('hidden', !(CURRENT_USER.isAdmin || CURRENT_USER.isTier2Mod));
     if (CURRENT_USER.isTier4) { refreshEscalationBadge(); startEscalationBadgePolling(); }
     else setEscalationBadge(0);
     ensureSettingsButton();
@@ -342,6 +342,205 @@ function setupTier2Box() {
   $('tier2-claim-btn').addEventListener('click', claimTier2);
 }
 
+// ── TIER 2 MODERATOR TOOLS (granted by Tier 3) ────────────────────
+// Separate from the open, cosmetic "Get Tier 2" name above: these tools
+// only show for accounts a Tier 3+ admin has granted, and the server
+// enforces that (and every limit shown here) on its own.
+function t2Say(id, text, isErr) {
+  const el = $(id);
+  if (!el) return;
+  el.className = isErr ? 'form-error' : 'admin-hint';
+  el.textContent = text;
+}
+function t2NumOptions(values) {
+  return values.map(v => '<option value="' + v + '">' + v + '</option>').join('');
+}
+function setupTier2ModTools() {
+  if ($('t2m-mute-user')) return;
+  const heading = document.querySelector('#admin-overlay h2');
+  if (!heading) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML =
+    '<div class="admin-divider"></div>' +
+    '<label class="field-label">Tier 2 Tools</label>' +
+    '<p class="modal-subtitle" style="margin-bottom:12px;">Limited moderator tools. Everything you do here is logged, and staff can\u2019t be targeted.</p>' +
+    '<p class="admin-hint"><strong>Timed mute</strong> (minutes, reason required)</p>' +
+    '<div class="banner-row">' +
+      '<input type="text" id="t2m-mute-user" placeholder="Username" style="flex:1">' +
+      '<select id="t2m-mute-min">' + t2NumOptions([5, 15, 30, 60]) + '</select>' +
+    '</div>' +
+    '<div class="banner-row">' +
+      '<input type="text" id="t2m-mute-reason" placeholder="Reason" maxlength="200" style="flex:1">' +
+      '<button class="btn-primary" style="width:auto;" id="t2m-mute-btn">Mute</button>' +
+      '<button class="chip-btn" id="t2m-unmute-btn" title="Lift a timed mute">Unmute</button>' +
+    '</div>' +
+    '<p class="admin-hint hidden" id="t2m-mute-msg"></p>' +
+    '<p class="admin-hint" style="margin-top:14px;"><strong>Announcement</strong> (shows as the site banner; 1 per minute)</p>' +
+    '<div class="banner-row">' +
+      '<input type="text" id="t2m-banner-text" placeholder="Announcement text" maxlength="200" style="flex:1">' +
+      '<button class="btn-primary" style="width:auto;" id="t2m-banner-btn">Pin</button>' +
+      '<button class="chip-btn" id="t2m-banner-clear">Clear</button>' +
+    '</div>' +
+    '<p class="admin-hint hidden" id="t2m-banner-msg"></p>' +
+    '<p class="admin-hint" style="margin-top:14px;"><strong>Seal bonus</strong> (1\u20135 at a time, daily limit)</p>' +
+    '<div class="banner-row">' +
+      '<input type="text" id="t2m-gift-user" placeholder="Username" style="flex:1">' +
+      '<select id="t2m-gift-amt">' + t2NumOptions([1, 2, 3, 4, 5]) + '</select>' +
+      '<button class="btn-primary" style="width:auto;" id="t2m-gift-btn">Give</button>' +
+    '</div>' +
+    '<p class="admin-hint" id="t2m-gift-left"></p>' +
+    '<p class="admin-hint hidden" id="t2m-gift-msg"></p>' +
+    '<p class="admin-hint" style="margin-top:14px;"><strong>Your recent actions</strong></p>' +
+    '<div id="t2m-log" class="granted-user-list"></div>';
+  heading.closest('.modal').appendChild(wrap); // position is decided by organizeAdminPanel()
+
+  $('t2m-mute-btn').addEventListener('click', async () => {
+    const user = $('t2m-mute-user').value.trim();
+    if (!user) return t2Say('t2m-mute-msg', 'Enter a username.', true);
+    try {
+      await API.tier2Mute(user, Number($('t2m-mute-min').value), $('t2m-mute-reason').value.trim());
+      t2Say('t2m-mute-msg', user + ' muted for ' + $('t2m-mute-min').value + ' min.', false);
+      $('t2m-mute-reason').value = '';
+      refreshTier2ModPanel();
+    } catch (ex) { t2Say('t2m-mute-msg', ex.message, true); }
+  });
+  $('t2m-unmute-btn').addEventListener('click', async () => {
+    const user = $('t2m-mute-user').value.trim();
+    if (!user) return t2Say('t2m-mute-msg', 'Enter a username.', true);
+    try {
+      await API.tier2Unmute(user);
+      t2Say('t2m-mute-msg', user + ' unmuted.', false);
+      refreshTier2ModPanel();
+    } catch (ex) { t2Say('t2m-mute-msg', ex.message, true); }
+  });
+  $('t2m-banner-btn').addEventListener('click', async () => {
+    const text = $('t2m-banner-text').value.trim();
+    if (!text) return t2Say('t2m-banner-msg', 'Enter the announcement text.', true);
+    try {
+      await API.tier2SetBanner(text);
+      $('t2m-banner-text').value = '';
+      t2Say('t2m-banner-msg', 'Pinned.', false);
+      if (typeof loadBanner === 'function') loadBanner();
+      refreshTier2ModPanel();
+    } catch (ex) { t2Say('t2m-banner-msg', ex.message, true); }
+  });
+  $('t2m-banner-clear').addEventListener('click', async () => {
+    try {
+      await API.tier2ClearBanner();
+      t2Say('t2m-banner-msg', 'Cleared.', false);
+      if (typeof loadBanner === 'function') loadBanner();
+      refreshTier2ModPanel();
+    } catch (ex) { t2Say('t2m-banner-msg', ex.message, true); }
+  });
+  $('t2m-gift-btn').addEventListener('click', async () => {
+    const user = $('t2m-gift-user').value.trim();
+    if (!user) return t2Say('t2m-gift-msg', 'Enter a username.', true);
+    try {
+      const r = await API.tier2GiveSeals(user, Number($('t2m-gift-amt').value));
+      t2Say('t2m-gift-msg', 'Gave ' + $('t2m-gift-amt').value + ' Seals to ' + r.username + '.', false);
+      refreshTier2ModPanel();
+    } catch (ex) { t2Say('t2m-gift-msg', ex.message, true); }
+  });
+}
+
+async function refreshTier2ModPanel() {
+  try {
+    const me = await API.tier2Me();
+    if (me && me.isMod && $('t2m-gift-left')) {
+      $('t2m-gift-left').textContent = me.giftRemainingToday + ' of ' + me.limits.dailyGiftCap + ' Seals left to give today.';
+    }
+  } catch { /* the tool still works; the counter just stays blank */ }
+  const listEl = $('t2m-log');
+  if (!listEl) return;
+  try {
+    const rows = await API.tier2Log();
+    listEl.innerHTML = '';
+    if (!rows.length) {
+      const p = document.createElement('p');
+      p.className = 'admin-hint';
+      p.textContent = 'Nothing yet.';
+      listEl.appendChild(p);
+      return;
+    }
+    rows.slice(0, 15).forEach(e => {
+      const row = document.createElement('div');
+      row.className = 'granted-user-row';
+      const span = document.createElement('span');
+      span.textContent = new Date(e.at).toLocaleString() + ' \u2014 ' + String(e.action).replace(/^tier2-/, '') +
+        (e.target ? ' \u2192 ' + e.target : '') + (e.detail ? ' (' + e.detail + ')' : '');
+      row.appendChild(span);
+      listEl.appendChild(row);
+    });
+  } catch { listEl.textContent = 'Couldn\u2019t load your log.'; }
+}
+
+// Tier 3+: who may use the Tier 2 tools above.
+function setupTier2ModGrant() {
+  if ($('t2mod-grant-username')) return;
+  const heading = document.querySelector('#admin-overlay h2');
+  if (!heading) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML =
+    '<div class="admin-divider"></div>' +
+    '<label class="field-label">Tier 2 Moderators</label>' +
+    '<p class="modal-subtitle" style="margin-bottom:12px;">Grant the limited Tier 2 tools (timed mute, announcements, small Seal gifts). The open, cosmetic Tier 2 name does not give these.</p>' +
+    '<div class="banner-row">' +
+      '<input type="text" id="t2mod-grant-username" placeholder="Username" style="flex:1">' +
+      '<button class="btn-primary" style="width:auto;" id="t2mod-grant-btn">Grant</button>' +
+    '</div>' +
+    '<p class="form-error hidden" id="t2mod-grant-error" style="margin-bottom:10px;"></p>' +
+    '<div id="t2mods-list" class="granted-user-list"></div>';
+  heading.closest('.modal').appendChild(wrap);
+  $('t2mod-grant-btn').addEventListener('click', grantTier2Mod);
+  $('t2mod-grant-username').addEventListener('keydown', e => { if (e.key === 'Enter') grantTier2Mod(); });
+}
+async function refreshTier2Mods() {
+  const listEl = $('t2mods-list');
+  if (!listEl) return;
+  listEl.textContent = 'Loading\u2026';
+  try {
+    const users = await API.getTier2Mods();
+    listEl.innerHTML = '';
+    if (!users.length) {
+      const empty = document.createElement('p');
+      empty.className = 'admin-hint';
+      empty.textContent = 'No Tier 2 moderators yet.';
+      listEl.appendChild(empty);
+      return;
+    }
+    users.forEach(u => {
+      const row = document.createElement('div');
+      row.className = 'granted-user-row';
+      const name = document.createElement('span');
+      name.textContent = u;
+      const revoke = document.createElement('button');
+      revoke.className = 'chip-btn';
+      revoke.textContent = 'Revoke';
+      revoke.addEventListener('click', async () => {
+        try { await API.revokeTier2Mod(u); await refreshTier2Mods(); } catch {}
+      });
+      row.appendChild(name);
+      row.appendChild(revoke);
+      listEl.appendChild(row);
+    });
+  } catch { listEl.textContent = 'Couldn\u2019t load the list.'; }
+}
+async function grantTier2Mod() {
+  const input = $('t2mod-grant-username');
+  const err = $('t2mod-grant-error');
+  err.classList.add('hidden');
+  const username = input.value.trim();
+  if (!username) return;
+  try {
+    await API.grantTier2Mod(username);
+    input.value = '';
+    await refreshTier2Mods();
+  } catch (ex) {
+    err.textContent = ex.message;
+    err.classList.remove('hidden');
+  }
+}
+
 // ── ADMIN PANEL ORGANIZER ─────────────────────────────────────────
 // The panel is a long stack of sections: some are static HTML (duplicated on
 // every page), others are injected by the setup* functions when the panel
@@ -367,6 +566,8 @@ const ADMIN_SECTIONS = [
   { re: /^image perms/i,          g: 't1', kw: 'gif images upload chat grant access' },
   { re: /^add game/i,             g: 't1', kw: 'zip upload folder thumbnail files games tools' },
   { re: /^tier 2$/i,              g: 't2', kw: 'yellow name color cosmetic' },
+  { re: /^tier 2 tools/i,         g: 't2', kw: 'mute timeout announcement banner pin seals bonus gift moderator log' },
+  { re: /^tier 2 moderators/i,    g: 't3', kw: 'grant revoke tier 2 permissions mute pin gift' },
   { re: /^user management/i,      g: 't3', kw: 'ban suspend mute escalate password logout users accounts moderate jail' },
   { re: /^tier 1 admins/i,        g: 't3', kw: 'grant revoke admin promote' },
   { re: /^give seals/i,           g: 't3', kw: 'currency coins balance money add' },
@@ -576,9 +777,11 @@ function applyAdminFilter() {
 // the panel waiting for every check to finish before it appears.
 function openAdmin() {
   setupTier2Box();
+  if (CURRENT_USER && CURRENT_USER.isTier2Mod) setupTier2ModTools();
   const isT3 = !!(CURRENT_USER && CURRENT_USER.isTier3);
   $('tier3-panel').classList.toggle('hidden', !isT3);
   if (isT3) {
+    setupTier2ModGrant();
     setupResetSealButton();
     setupUserManagement();
     if (CURRENT_USER.isTier4) setupTier4Tools();
@@ -606,10 +809,13 @@ async function loadAdminPanelData() {
     },
     refreshAudioSenders, refreshRingUploaders, refreshImageUploaders
   ];
+  // A Tier 2 moderator who isn't an admin can't load the admin-only sections.
+  if (CURRENT_USER && !CURRENT_USER.isAdmin) steps.length = 0;
+  if (CURRENT_USER && CURRENT_USER.isTier2Mod) steps.push(refreshTier2ModPanel);
   if (CURRENT_USER && CURRENT_USER.isTier3) {
     // The user list is the main thing people open this panel for, so it goes first.
     steps.unshift(refreshAdminUsers);
-    steps.push(refreshTier1Admins);
+    steps.push(refreshTier1Admins, refreshTier2Mods);
     if (CURRENT_USER.isTier4) steps.push(refreshTier3Admins);
     if (CURRENT_USER.isOverseer) steps.push(refreshMaintenance, refreshOverseerPolls);
     if (CURRENT_USER.isTier6) steps.push(refreshFrontmanGrants, refreshFrontmanChatRooms);
