@@ -971,21 +971,12 @@ function isTier1(username) {
 }
 
 // Tier 2 is purely cosmetic (a yellow name) — it carries no permissions
-// and isAdmin() deliberately does NOT include it. It's unlocked by
-// entering a password in a box inside the Admin Panel (so only people
-// who already have some admin access can even see the box), not granted
+// and isAdmin() deliberately does NOT include it. Any signed-in user can
+// claim it with one click in the Admin Panel (no password), not granted
 // by anyone. Same CACHED_DB-direct read as isTier1, for the same
 // recursion-safety reason.
-// Set via the TIER2_PASSWORD env var. There's deliberately no default: a
-// hard-coded password in a public repo isn't a secret. Unset = the unlock
-// is disabled.
-const TIER2_PASSWORD = process.env.TIER2_PASSWORD || '';
-if (!TIER2_PASSWORD) console.warn('TIER2_PASSWORD is not set \u2014 the Tier 2 unlock is disabled.');
-function safeEqual(a, b) {
-  const ha = crypto.createHash('sha256').update(String(a)).digest();
-  const hb = crypto.createHash('sha256').update(String(b)).digest();
-  return crypto.timingSafeEqual(ha, hb);
-}
+// NOTE: because anyone can claim it, Tier 2 must never be given real
+// permissions. If it ever needs any, put a real gate back in front of it.
 function isTier2(username) {
   if (!username) return false;
   const db = CACHED_DB;
@@ -1253,7 +1244,6 @@ function makeFailLimiter({ max, windowMs, lockMs }) {
 const FIFTEEN_MIN = 15 * 60 * 1000;
 const loginAccountLimiter = makeFailLimiter({ max: Number(process.env.LOGIN_FAIL_MAX_PER_ACCOUNT) || 8,  windowMs: FIFTEEN_MIN, lockMs: FIFTEEN_MIN });
 const loginIpLimiter      = makeFailLimiter({ max: Number(process.env.LOGIN_FAIL_MAX_PER_IP) || 50,       windowMs: FIFTEEN_MIN, lockMs: FIFTEEN_MIN });
-const tier2Limiter        = makeFailLimiter({ max: 5, windowMs: FIFTEEN_MIN, lockMs: FIFTEEN_MIN });
 function tooManyAttempts(res, ms) {
   const mins = Math.ceil(ms / 60000);
   res.set('Retry-After', String(Math.ceil(ms / 1000)));
@@ -3516,23 +3506,12 @@ app.post('/api/admin/give-seals', requireTier3, (req, res) => {
   res.json({ username: record.username, seals: record.seals });
 });
 
-// ── Tier 2 — cosmetic only, no permissions. Anyone signed in who knows
-// the password can unlock it; the only way to find the password box is
-// through the Admin Panel, but the check itself doesn't require being
-// an admin — there's nothing here worth protecting beyond that.
+// ── Tier 2 — cosmetic only, no permissions. Any signed-in user can claim
+// it; there's nothing here worth protecting, so no password is needed.
 app.post('/api/admin/tier2', requireLogin, (req, res) => {
-  if (!TIER2_PASSWORD) return res.status(503).json({ error: 'The Tier 2 unlock isn\u2019t configured on this server.' });
-  const tier2Key = req.session.user.toLowerCase();
-  const tier2Wait = tier2Limiter.retryAfterMs(tier2Key);
-  if (tier2Wait) return tooManyAttempts(res, tier2Wait);
-  const password = String((req.body && req.body.password) || '');
-  if (!safeEqual(password, TIER2_PASSWORD)) {
-    tier2Limiter.fail(tier2Key);
-    return res.status(400).json({ error: 'Incorrect password.' });
-  }
-  tier2Limiter.reset(tier2Key);
   const db = readDB();
   const record = db.users[req.session.user.toLowerCase()];
+  if (!record) return res.status(404).json({ error: 'Account not found.' });
   db.tier2Users = db.tier2Users || [];
   if (!db.tier2Users.some(u => u.toLowerCase() === record.username.toLowerCase())) {
     db.tier2Users.push(record.username);
