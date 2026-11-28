@@ -15,7 +15,7 @@ ORIGIN = "https://seal-server-rdhv.onrender.com"
 #   FALLBACK_ORIGINS = "https://seal-server-2.onrender.com,https://seal-server-3.example.com"
 # Leave empty to run on ORIGIN alone. Every server must use the same MONGODB_URI and
 # SESSION_SECRET, otherwise people are signed out and see different data after a swap.
-FALLBACK_ORIGINS = ""
+FALLBACK_ORIGINS = "https://severe-server.onrender.com"
 
 # Keep-alive: Render's free tier sleeps after ~15 minutes without traffic, and static files
 # are served by Cloudflare so they never wake it. This pings the server every 10 minutes
