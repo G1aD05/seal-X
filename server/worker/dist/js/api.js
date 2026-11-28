@@ -292,6 +292,17 @@ const API = {
 
   // ── Tier 2 (cosmetic only — one-click unlock in the Admin Panel) ──
   unlockTier2() { return this._req('/api/admin/tier2', { method: 'POST' }); },
+  // ── Tier 2 moderators (granted by Tier 3; separate from the open cosmetic name) ──
+  getTier2Mods() { return this._req('/api/admin/tier2-mods'); },
+  grantTier2Mod(username) { return this._req('/api/admin/tier2-mods', { method: 'POST', body: JSON.stringify({ username }) }); },
+  revokeTier2Mod(username) { return this._req(`/api/admin/tier2-mods/${encodeURIComponent(username)}`, { method: 'DELETE' }); },
+  tier2Me() { return this._req('/api/tier2/me'); },
+  tier2Log() { return this._req('/api/tier2/my-log'); },
+  tier2Mute(username, minutes, reason) { return this._req(`/api/tier2/users/${encodeURIComponent(username)}/mute`, { method: 'POST', body: JSON.stringify({ minutes, reason }) }); },
+  tier2Unmute(username) { return this._req(`/api/tier2/users/${encodeURIComponent(username)}/unmute`, { method: 'POST' }); },
+  tier2SetBanner(text) { return this._req('/api/tier2/banner', { method: 'POST', body: JSON.stringify({ text }) }); },
+  tier2ClearBanner() { return this._req('/api/tier2/banner', { method: 'DELETE' }); },
+  tier2GiveSeals(username, amount) { return this._req('/api/tier2/give-seals', { method: 'POST', body: JSON.stringify({ username, amount }) }); },
 
   // ── User Management (Tier 3 only) ─────────────────────────────────
   getAdminUsers() { return this._req('/api/admin/users'); },
