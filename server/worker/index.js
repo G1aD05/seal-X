@@ -61,6 +61,17 @@ export default {
     headers.set("X-Forwarded-Host", url.host);
     headers.set("X-Forwarded-Proto", "https");
 
+    // Tell the server who the visitor really is. Without this it only sees the Worker's / Cloudflare's
+    // address and an IP ban would hit everybody. Anything a visitor sent under these names is dropped
+    // first. The server only believes X-Seal-Client-IP when X-Seal-Proxy-Secret matches its own
+    // PROXY_SECRET (set the same value on every server and here: `wrangler secret put PROXY_SECRET`),
+    // so someone talking to the Render URL directly can't fake an address.
+    headers.delete("X-Seal-Client-IP");
+    headers.delete("X-Seal-Proxy-Secret");
+    const visitorIp = request.headers.get("CF-Connecting-IP");
+    if (visitorIp) headers.set("X-Seal-Client-IP", visitorIp);
+    if (env.PROXY_SECRET) headers.set("X-Seal-Proxy-Secret", env.PROXY_SECRET);
+
     // With fallback servers the body may have to be sent more than once, so read it into
     // memory first. With a single server it is streamed straight through, as before.
     const hasBody = request.method !== "GET" && request.method !== "HEAD";
