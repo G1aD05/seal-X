@@ -14,6 +14,7 @@ let CURRENT_USER = null; // { username, isAdmin } | null
 // (authorIsTier3/authorIsTier1/authorIsTier2).
 function sealTierClassFor(obj) {
   if (!obj) return '';
+  if (obj.isTier7 || obj.authorIsTier7) return 'tier7-name';
   if (obj.isTier6 || obj.authorIsTier6) return 'tier6-name';
   if (obj.isOverseer || obj.authorIsOverseer) return 'overseer-name';
   if (obj.isTier4 || obj.authorIsTier4) return 'tier4-name';
@@ -80,7 +81,7 @@ async function refreshUI() {
     $('user-info').classList.remove('hidden');
     $('auth-btn').classList.add('hidden');
     $('user-label').textContent = user;
-    $('user-label').classList.remove('tier6-name', 'overseer-name', 'tier4-name', 'tier3-name', 'tier1-name', 'tier2-name');
+    $('user-label').classList.remove('tier7-name', 'tier6-name', 'overseer-name', 'tier4-name', 'tier3-name', 'tier1-name', 'tier2-name');
     const tierClass = sealTierClassFor(CURRENT_USER);
     if (tierClass) $('user-label').classList.add(tierClass);
     applyAvatarVisual($('user-avatar'), user, CURRENT_USER.avatarColor, CURRENT_USER.avatarImage, CURRENT_USER.avatarPosition, CURRENT_USER.ringImage);
@@ -555,7 +556,8 @@ const ADMIN_GROUPS = [
   { id: 't3', name: 'Tier 3',   sub: 'Moderation & economy',      color: '#f87171', access: u => !!u.isTier3 },
   { id: 't4', name: 'Tier 4',   sub: 'Senior admin',              color: '#c77dff', access: u => !!u.isTier4 },
   { id: 'ov', name: 'Overseer', sub: 'Site-wide controls',        color: '#ffd166', access: u => !!u.isOverseer },
-  { id: 't6', name: 'Frontman', sub: 'Owner controls',            color: '#22c55e', access: u => !!u.isTier6 }
+  { id: 't6', name: 'Frontman', sub: 'Owner controls',            color: '#22c55e', access: u => !!u.isTier6 },
+  { id: 't7', name: 'Administrator+', sub: 'Top-level controls',   color: '#7aa2f7', access: u => !!u.isTier7 }
 ];
 // Order here = order inside each group. `kw` are extra search words.
 const ADMIN_SECTIONS = [
@@ -582,6 +584,7 @@ const ADMIN_SECTIONS = [
   { re: /^frontman\W+tier 4/i,      g: 't6', kw: 'grant revoke admin promote senior' },
   { re: /^frontman\W+overseers/i,   g: 't6', kw: 'grant revoke admin promote owner' },
   { re: /^frontman\W+chat monitor/i, g: 't6', kw: 'messages dm read view rooms conversations' },
+  { re: /^administrator\W+frontman/i,     g: 't7', kw: 'grant revoke admin promote demote tier 6 frontmen' },
   { re: /^data backup/i,          g: 't6', kw: 'restore download json save database db' },
   { re: /^export full site/i,     g: 't6', kw: 'zip migrate download host database db' }
 ];
@@ -788,6 +791,7 @@ function openAdmin() {
     if (CURRENT_USER.isTier4) setupTier4Tools();
     if (CURRENT_USER.isOverseer) setupOverseerTools();
     if (CURRENT_USER.isTier6) setupFrontmanTools();
+    if (CURRENT_USER.isTier7) setupOwnerTools();
   }
   organizeAdminPanel();
   $('admin-overlay').classList.remove('hidden');
@@ -820,6 +824,7 @@ async function loadAdminPanelData() {
     if (CURRENT_USER.isTier4) steps.push(refreshTier3Admins);
     if (CURRENT_USER.isOverseer) steps.push(refreshMaintenance, refreshOverseerPolls);
     if (CURRENT_USER.isTier6) steps.push(refreshAdminAbuse, refreshFrontmanGrants, refreshFrontmanChatRooms);
+    if (CURRENT_USER.isTier7) steps.push(refreshOwnerGrants);
   }
   for (const step of steps) {
     // Stop if the panel was closed or reopened while we were loading.
@@ -2633,7 +2638,7 @@ function adminUserStatusLabel(u) {
   return 'active';
 }
 function adminUserSortValue(u, key) {
-  if (key === 'isAdmin') return (u.isTier6 ? 6 : u.isOverseer ? 5 : u.isTier4 ? 4 : u.isTier3 ? 3 : u.isTier1 ? 2 : u.isTier2 ? 1 : 0);
+  if (key === 'isAdmin') return (u.isTier7 ? 7 : u.isTier6 ? 6 : u.isOverseer ? 5 : u.isTier4 ? 4 : u.isTier3 ? 3 : u.isTier1 ? 2 : u.isTier2 ? 1 : 0);
   if (key === 'status') return adminUserStatusLabel(u);
   if (key === 'createdAt') return u.createdAt || '';
   return u[key];
@@ -2666,7 +2671,7 @@ function renderAdminUsersTable() {
     const joined = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '\u2014';
     const viewerIsTier4 = !!(CURRENT_USER && CURRENT_USER.isTier4);
     const viewerIsOverseer = !!(CURRENT_USER && CURRENT_USER.isOverseer);
-    const tierLabel = u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
+    const tierLabel = u.isTier7 ? 'Administrator+' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
 
     const actions = [];
     const btn = (action, label, cls) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-action="${action}" data-user="${escapeAdminAttr(u.username)}">${label}</button>`;
@@ -3087,6 +3092,95 @@ async function refreshEscalations() {
 }
 
 // ── Overseer tools: maintenance lockout + site polls ───────────────
+// ── ADMINISTRATOR+ (Tier 7): grant / revoke Frontman ──────────────────────
+// Only accounts set in TIER7_USERNAMES / tier7.json see this. The server checks
+// the same thing on every request, so hiding the section is just convenience.
+function setupOwnerTools() {
+  const panel = $('tier3-panel');
+  if (!panel || $('owner-fm-username')) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML =
+    '<div class="admin-divider"></div>' +
+    '<label class="field-label">Administrator+ \u2014 Frontman Access</label>' +
+    '<p class="modal-subtitle" style="margin-bottom:12px;">Grant or revoke Frontman (Tier 6) here without a redeploy. Frontmen can revoke Seals, read chats and DMs, grant Tier 4 / Overseer and fire events, so grant it carefully. Accounts marked \u201cset by env\u201d come from TIER6_USERNAMES / tier6.json and can only be removed there.</p>' +
+    '<div class="banner-row">' +
+    '<input type="text" id="owner-fm-username" placeholder="Username" style="flex:1">' +
+    '<button class="btn-primary" style="width:auto;" id="owner-fm-btn" type="button">Grant</button>' +
+    '</div>' +
+    '<p class="form-error hidden" id="owner-fm-error" style="margin-bottom:10px;"></p>' +
+    '<div id="owner-fm-list" class="granted-user-list"></div>';
+  panel.appendChild(wrap);
+  $('owner-fm-btn').addEventListener('click', ownerGrantFrontman);
+  $('owner-fm-username').addEventListener('keydown', e => { if (e.key === 'Enter') ownerGrantFrontman(); });
+}
+
+async function refreshOwnerGrants() {
+  const listEl = $('owner-fm-list');
+  if (!listEl) return;
+  try {
+    const { granted, configured } = await API.getOwnerFrontmen();
+    listEl.innerHTML = '';
+    const grantedLower = new Set(granted.map(u => u.toLowerCase()));
+    const fixed = configured.filter(u => !grantedLower.has(u.toLowerCase()));
+    if (!granted.length && !fixed.length) {
+      const hint = document.createElement('p');
+      hint.className = 'admin-hint';
+      hint.textContent = 'No Frontman accounts yet.';
+      listEl.appendChild(hint);
+      return;
+    }
+    granted.forEach(u => {
+      const row = document.createElement('div');
+      row.className = 'granted-user-row';
+      const name = document.createElement('span');
+      name.textContent = u;
+      const revoke = document.createElement('button');
+      revoke.className = 'chip-btn';
+      revoke.textContent = 'Revoke';
+      revoke.addEventListener('click', async () => {
+        if (!confirm(`Remove Frontman from ${u}?`)) return;
+        try { await API.revokeOwnerFrontman(u); await refreshOwnerGrants(); await refreshAdminUsers(); }
+        catch (ex) { alert(ex.message); }
+      });
+      row.appendChild(name);
+      row.appendChild(revoke);
+      listEl.appendChild(row);
+    });
+    fixed.forEach(u => {
+      const row = document.createElement('div');
+      row.className = 'granted-user-row';
+      const name = document.createElement('span');
+      name.textContent = u;
+      const tag = document.createElement('span');
+      tag.className = 'owner-tag';
+      tag.textContent = 'set by env';
+      row.appendChild(name);
+      row.appendChild(tag);
+      listEl.appendChild(row);
+    });
+  } catch {
+    listEl.textContent = 'Couldn\u2019t load the list.';
+  }
+}
+
+async function ownerGrantFrontman() {
+  const input = $('owner-fm-username');
+  const err = $('owner-fm-error');
+  err.classList.add('hidden');
+  const username = input.value.trim();
+  if (!username) return;
+  if (!confirm(`Give Frontman to ${username}? Frontmen can read all chats and DMs, revoke Seals and grant Overseer.`)) return;
+  try {
+    await API.grantOwnerFrontman(username);
+    input.value = '';
+    await refreshOwnerGrants();
+    await refreshAdminUsers();
+  } catch (ex) {
+    err.textContent = ex.message;
+    err.classList.remove('hidden');
+  }
+}
+
 // ── FRONTMAN (Tier 6): revoke Seals, grant Tier 4 / Overseer, read chat ──
 function setupFrontmanTools() {
   const panel = $('tier3-panel');
