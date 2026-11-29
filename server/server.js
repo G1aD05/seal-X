@@ -243,7 +243,7 @@ const OVERSEER_USERNAMES_ENV = process.env.OVERSEER_USERNAMES || '';
 // separated, or data/tier6.json). Never grantable in-app. Right now its only
 // extra power is the ScreenLink page; it's a superset of Overseer.
 const TIER6_USERNAMES_ENV = process.env.TIER6_USERNAMES || '';
-// Tier 7 (shown as "Owner") is the top tier, above Frontman (TIER7_USERNAMES,
+// Tier 7 (shown as "Administrator+") is the top tier, above Frontman (TIER7_USERNAMES,
 // comma-separated, or data/tier7.json). Never grantable in-app. It is a superset
 // of Frontman and is the only tier that can grant/revoke Frontman in-app.
 const TIER7_USERNAMES_ENV = process.env.TIER7_USERNAMES || '';
@@ -893,7 +893,7 @@ async function initStorage() {
     ? TIER7_USERNAMES_ENV.split(',').map(s => s.trim()).filter(Boolean)
     : JSON.parse(fs.readFileSync(TIER7_PATH, 'utf8'));
   if (!CACHED_TIER7.length) {
-    console.warn('No Tier 7 (Owner) configured (TIER7_USERNAMES / data/tier7.json) \u2014 nobody can grant or revoke Frontman in-app.');
+    console.warn('No Tier 7 (Administrator+) configured (TIER7_USERNAMES / data/tier7.json) \u2014 nobody can grant or revoke Frontman in-app.');
   }
 }
 
@@ -955,13 +955,13 @@ function isTier6(username) {
   if (isTier7(username)) return true;
   const lower = username.toLowerCase();
   if ((CACHED_TIER6 || []).some(a => a.toLowerCase() === lower)) return true;
-  // Frontman can also be granted in-app by an Owner (db.frontmanAdmins). Read
+  // Frontman can also be granted in-app by an Administrator+ (db.frontmanAdmins). Read
   // the cache directly, not readDB(), for the same recursion-safety reason as
   // isOverseer().
   const db = CACHED_DB;
   return !!db && (db.frontmanAdmins || []).some(u => u.toLowerCase() === lower);
 }
-// Tier 7 ("Owner") sits above Frontman and is a superset of it. It is only ever
+// Tier 7 ("Administrator+") sits above Frontman and is a superset of it. It is only ever
 // set by whoever controls the deployment (TIER7_USERNAMES / data/tier7.json),
 // never in-app, so nobody can promote themselves into it.
 function isTier7(username) {
@@ -1633,7 +1633,7 @@ function requireTier6(req, res, next) {
 }
 function requireTier7(req, res, next) {
   if (!req.session.user || !isTier7(req.session.user)) {
-    return res.status(403).json({ error: 'Owners only.' });
+    return res.status(403).json({ error: 'Administrator+ only.' });
   }
   requireLogin(req, res, next);
 }
@@ -3349,10 +3349,10 @@ makeFrontmanGrantRoutes('/api/frontman/overseers', 'overseerAdmins', 'Overseer',
   lower => (CACHED_OVERSEER || []).some(a => a.toLowerCase() === lower),
   u => isOverseer(u));
 
-// ── Owner (Tier 7): grant/revoke Frontman in-app ────────────────────
-// Only an Owner can do this. Accounts in TIER6_USERNAMES / tier6.json are fixed
+// ── Administrator+ (Tier 7): grant/revoke Frontman in-app ────────────────────
+// Only an Administrator+ can do this. Accounts in TIER6_USERNAMES / tier6.json are fixed
 // by whoever controls the deployment and can't be removed from here, and an
-// Owner account can't be touched (Owners come from TIER7_USERNAMES only).
+// Administrator+ account can't be touched (they come from TIER7_USERNAMES only).
 // Every grant and revoke is written to the audit log.
 function frontmanListPayload(db) {
   return { granted: db.frontmanAdmins || [], configured: CACHED_TIER6 || [] };
@@ -3371,7 +3371,7 @@ app.post('/api/owner/frontmen', requireTier7, (req, res) => {
   db.frontmanAdmins = db.frontmanAdmins || [];
   if (!db.frontmanAdmins.some(u => u.toLowerCase() === lower)) {
     db.frontmanAdmins.push(record.username);
-    audit(db, req.session.user, 'grant-frontman', record.username, 'by Owner');
+    audit(db, req.session.user, 'grant-frontman', record.username, 'by Administrator+');
     writeDB(db);
   }
   res.status(201).json(frontmanListPayload(db));
@@ -3387,7 +3387,7 @@ app.delete('/api/owner/frontmen/:username', requireTier7, (req, res) => {
     }
     return res.status(404).json({ error: 'That account was not granted Frontman here.' });
   }
-  audit(db, req.session.user, 'revoke-frontman', req.params.username, 'by Owner');
+  audit(db, req.session.user, 'revoke-frontman', req.params.username, 'by Administrator+');
   writeDB(db);
   res.json(frontmanListPayload(db));
 });

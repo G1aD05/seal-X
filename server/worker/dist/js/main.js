@@ -557,7 +557,7 @@ const ADMIN_GROUPS = [
   { id: 't4', name: 'Tier 4',   sub: 'Senior admin',              color: '#c77dff', access: u => !!u.isTier4 },
   { id: 'ov', name: 'Overseer', sub: 'Site-wide controls',        color: '#ffd166', access: u => !!u.isOverseer },
   { id: 't6', name: 'Frontman', sub: 'Owner controls',            color: '#22c55e', access: u => !!u.isTier6 },
-  { id: 't7', name: 'Owner',    sub: 'Top-level controls',        color: '#ec4899', access: u => !!u.isTier7 }
+  { id: 't7', name: 'Administrator+', sub: 'Top-level controls',   color: '#7aa2f7', access: u => !!u.isTier7 }
 ];
 // Order here = order inside each group. `kw` are extra search words.
 const ADMIN_SECTIONS = [
@@ -584,7 +584,7 @@ const ADMIN_SECTIONS = [
   { re: /^frontman\W+tier 4/i,      g: 't6', kw: 'grant revoke admin promote senior' },
   { re: /^frontman\W+overseers/i,   g: 't6', kw: 'grant revoke admin promote owner' },
   { re: /^frontman\W+chat monitor/i, g: 't6', kw: 'messages dm read view rooms conversations' },
-  { re: /^owner\W+frontman/i,     g: 't7', kw: 'grant revoke admin promote demote tier 6 frontmen' },
+  { re: /^administrator\W+frontman/i,     g: 't7', kw: 'grant revoke admin promote demote tier 6 frontmen' },
   { re: /^data backup/i,          g: 't6', kw: 'restore download json save database db' },
   { re: /^export full site/i,     g: 't6', kw: 'zip migrate download host database db' }
 ];
@@ -2671,7 +2671,7 @@ function renderAdminUsersTable() {
     const joined = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '\u2014';
     const viewerIsTier4 = !!(CURRENT_USER && CURRENT_USER.isTier4);
     const viewerIsOverseer = !!(CURRENT_USER && CURRENT_USER.isOverseer);
-    const tierLabel = u.isTier7 ? 'Owner' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
+    const tierLabel = u.isTier7 ? 'Administrator+' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
 
     const actions = [];
     const btn = (action, label, cls) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-action="${action}" data-user="${escapeAdminAttr(u.username)}">${label}</button>`;
@@ -3092,7 +3092,7 @@ async function refreshEscalations() {
 }
 
 // ── Overseer tools: maintenance lockout + site polls ───────────────
-// ── OWNER (Tier 7): grant / revoke Frontman ──────────────────────
+// ── ADMINISTRATOR+ (Tier 7): grant / revoke Frontman ──────────────────────
 // Only accounts set in TIER7_USERNAMES / tier7.json see this. The server checks
 // the same thing on every request, so hiding the section is just convenience.
 function setupOwnerTools() {
@@ -3101,7 +3101,7 @@ function setupOwnerTools() {
   const wrap = document.createElement('div');
   wrap.innerHTML =
     '<div class="admin-divider"></div>' +
-    '<label class="field-label">Owner \u2014 Frontman Access</label>' +
+    '<label class="field-label">Administrator+ \u2014 Frontman Access</label>' +
     '<p class="modal-subtitle" style="margin-bottom:12px;">Grant or revoke Frontman (Tier 6) here without a redeploy. Frontmen can revoke Seals, read chats and DMs, grant Tier 4 / Overseer and fire events, so grant it carefully. Accounts marked \u201cset by env\u201d come from TIER6_USERNAMES / tier6.json and can only be removed there.</p>' +
     '<div class="banner-row">' +
     '<input type="text" id="owner-fm-username" placeholder="Username" style="flex:1">' +
