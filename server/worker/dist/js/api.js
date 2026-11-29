@@ -280,6 +280,10 @@ const API = {
   revokeFrontmanTier4(username) { return this._req(`/api/frontman/tier4-admins/${encodeURIComponent(username)}`, { method: 'DELETE' }); },
   getFrontmanOverseers() { return this._req('/api/frontman/overseers'); },
   grantFrontmanOverseer(username) { return this._req('/api/frontman/overseers', { method: 'POST', body: JSON.stringify({ username }) }); },
+  // ── Owner (Tier 7): grant/revoke Frontman ─────────────────────────
+  getOwnerFrontmen() { return this._req('/api/owner/frontmen'); },
+  grantOwnerFrontman(username) { return this._req('/api/owner/frontmen', { method: 'POST', body: JSON.stringify({ username }) }); },
+  revokeOwnerFrontman(username) { return this._req(`/api/owner/frontmen/${encodeURIComponent(username)}`, { method: 'DELETE' }); },
   revokeFrontmanOverseer(username) { return this._req(`/api/frontman/overseers/${encodeURIComponent(username)}`, { method: 'DELETE' }); },
   getFrontmanChatRooms() { return this._req('/api/frontman/chat/rooms'); },
   getFrontmanChatMessages(room) { return this._req(`/api/frontman/chat/messages?room=${encodeURIComponent(room)}`); },
