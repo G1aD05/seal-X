@@ -1,5 +1,5 @@
 'use strict';
-// Administrator+ (Tier 7) tools: roles, live events, moderation and quality-of-life.
+// Severity (Tier 7) tools: roles, live events, moderation and quality-of-life.
 //
 // Everything here is split in two:
 //   * pure helpers that take `db` (validation, expiry, price maths, schedules, undo rules). server.js
@@ -49,7 +49,7 @@ const ANSWER_MAX = 60;
 const HISTORY_MAX = 30;
 const SCHEDULES_MAX = 30;
 const SCHEDULE_LATE_MS = 10 * MIN; // a schedule that is later than this (server was asleep) is skipped, not fired
-const COOLDOWN_MS = 5 * 1000;       // between two Administrator+ events
+const COOLDOWN_MS = 5 * 1000;       // between two Severity events
 
 const THEMES = {
   halloween: { label: 'Halloween', particles: ['🎃', '🦇', '👻'] },
@@ -343,7 +343,7 @@ const UNDO_LIST = {
   'grant-image-perms': ['imageUploaders', 'remove'], 'revoke-image-perms': ['imageUploaders', 'add']
 };
 const UNDO_OTHER = new Set(['give-seals', 'revoke-seals', 'mute', 'unmute', 'jail', 'unjail', 'suspend', 'shadow-mute', 'shadow-unmute']);
-// The roles that can't be handed out by undoing: Administrator+ is never granted in-app.
+// The roles that can't be handed out by undoing: Severity is never granted in-app.
 function undoSealsAmount(entry) {
   const m = /^[+-]?(\d+(?:\.\d+)?)/.exec(String(entry.detail || '').trim());
   const n = m ? Number(m[1]) : NaN;
@@ -709,7 +709,7 @@ function mount(app, deps) {
       db.frontmanAdmins = db.frontmanAdmins || [];
       if (!db.frontmanAdmins.some(u => lower(u) === lower(rec.username))) {
         db.frontmanAdmins.push(rec.username);
-        audit(db, req.session.user, 'grant-frontman', rec.username, 'by Administrator+' + (wasTemp ? ' (replaces temporary access)' : ''));
+        audit(db, req.session.user, 'grant-frontman', rec.username, 'by Severity' + (wasTemp ? ' (replaces temporary access)' : ''));
       }
       writeDB(db);
       res.status(201).json(frontmenPayload(db, now));
@@ -728,7 +728,7 @@ function mount(app, deps) {
         if ((configuredFrontmen() || []).some(a => lower(a) === l)) return bad(res, 400, 'That Frontman is set by the site owner (env var / data file) — remove them there.');
         return bad(res, 404, 'That account was not granted Frontman here.');
       }
-      audit(db, req.session.user, 'revoke-frontman', req.params.username, removedTemp && !removedPerm ? 'temporary access, by Administrator+' : 'by Administrator+');
+      audit(db, req.session.user, 'revoke-frontman', req.params.username, removedTemp && !removedPerm ? 'temporary access, by Severity' : 'by Severity');
       writeDB(db);
       res.json(frontmenPayload(db, now));
     });
@@ -745,7 +745,7 @@ function mount(app, deps) {
     const entry = { username: rec.username, grantedBy: req.session.user, grantedAt: now, expiresAt: now + p.hours * HOUR };
     s.tempFrontmen = s.tempFrontmen.filter(t => lower(t.username) !== lower(rec.username)).concat(entry);
     addNotification(rec, `You were given Frontman for ${p.hours} hour${p.hours === 1 ? '' : 's'}.`);
-    audit(db, req.session.user, 'grant-temp-frontman', rec.username, `${p.hours}h, by Administrator+`);
+    audit(db, req.session.user, 'grant-temp-frontman', rec.username, `${p.hours}h, by Severity`);
     writeDB(db);
     sendToUser(rec.username, 'admin-notify', { kind: 'role', text: `You were given Frontman for ${p.hours} hour${p.hours === 1 ? '' : 's'}. Reload to see the new tools.` });
     res.status(201).json(frontmenPayload(db, now));
@@ -906,7 +906,7 @@ function mount(app, deps) {
     if (throttle(db, res, now)) return;
     const rec = findUser(db, p.username);
     if (!rec) return bad(res, 404, 'No account with that username exists.');
-    if (isTier7(rec.username)) return bad(res, 400, 'You can’t put a bounty on an Administrator+.');
+    if (isTier7(rec.username)) return bad(res, 400, 'You can’t put a bounty on a Severity.');
     if (isJailed(rec) || accountBlockReason(rec)) return bad(res, 400, 'That account can’t be hunted right now.');
     const s = getState(db);
     if (s.bounties.some(b => lower(b.target) === lower(rec.username))) return bad(res, 409, 'They already have a bounty. Remove it first.');
@@ -965,7 +965,7 @@ function mount(app, deps) {
     const db = readDB();
     const rec = findUser(db, p.username);
     if (!rec) return bad(res, 404, 'No account with that username exists.');
-    if (isTier7(rec.username)) return bad(res, 400, 'You can’t shadow-mute an Administrator+.');
+    if (isTier7(rec.username)) return bad(res, 400, 'You can’t shadow-mute a Severity.');
     const now = Date.now();
     getState(db).shadowMuted[lower(rec.username)] = { by: req.session.user, at: now, until: p.minutes ? now + p.minutes * MIN : null, reason: p.reason };
     audit(db, req.session.user, 'shadow-mute', rec.username, (p.minutes ? p.minutes + 'm' : 'until lifted') + (p.reason ? ': ' + p.reason : ''));

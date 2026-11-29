@@ -201,7 +201,7 @@ test('audit undo: grants, seals, mutes, and what can not be undone', () => {
   assert.equal(t7.undoStatus(db, { action: 'undo', target: 'Ann' }, NOW).ok, false);
   assert.equal(t7.undoStatus(db, { action: 'mute', target: 'Ann', undone: {} }, NOW).ok, false);
   assert.equal(t7.undoStatus(db, { action: 'revoke-tier3', target: 'Ghost' }, NOW).ok, false);
-  assert.equal(t7.undoStatus(db, { action: 'revoke-frontman', target: 'Ann', detail: 'temporary access, by Administrator+' }, NOW).ok, false);
+  assert.equal(t7.undoStatus(db, { action: 'revoke-frontman', target: 'Ann', detail: 'temporary access, by Severity' }, NOW).ok, false);
 });
 
 test('computeNextRun: once, daily and weekly in the admin\'s own time zone', () => {

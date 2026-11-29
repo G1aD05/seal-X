@@ -25,7 +25,7 @@ const os = require('os');
 const market = require('./market');
 const adminAbuse = require('./admin-abuse');
 const tier7 = require('./tier7');
-let tier7Hub = null; // set when the Administrator+ routes are mounted (see below)
+let tier7Hub = null; // set when the Severity routes are mounted (see below)
 const mountWorlds = require('./worlds');
 const { attachScreenLink } = require('./screenlink-server');
 
@@ -245,7 +245,7 @@ const OVERSEER_USERNAMES_ENV = process.env.OVERSEER_USERNAMES || '';
 // separated, or data/tier6.json). Never grantable in-app. Right now its only
 // extra power is the ScreenLink page; it's a superset of Overseer.
 const TIER6_USERNAMES_ENV = process.env.TIER6_USERNAMES || '';
-// Tier 7 (shown as "Administrator+") is the top tier, above Frontman (TIER7_USERNAMES,
+// Tier 7 (shown as "Severity") is the top tier, above Frontman (TIER7_USERNAMES,
 // comma-separated, or data/tier7.json). Never grantable in-app. It is a superset
 // of Frontman and is the only tier that can grant/revoke Frontman in-app.
 const TIER7_USERNAMES_ENV = process.env.TIER7_USERNAMES || '';
@@ -895,7 +895,7 @@ async function initStorage() {
     ? TIER7_USERNAMES_ENV.split(',').map(s => s.trim()).filter(Boolean)
     : JSON.parse(fs.readFileSync(TIER7_PATH, 'utf8'));
   if (!CACHED_TIER7.length) {
-    console.warn('No Tier 7 (Administrator+) configured (TIER7_USERNAMES / data/tier7.json) \u2014 nobody can grant or revoke Frontman in-app.');
+    console.warn('No Tier 7 (Severity) configured (TIER7_USERNAMES / data/tier7.json) \u2014 nobody can grant or revoke Frontman in-app.');
   }
 }
 
@@ -957,15 +957,15 @@ function isTier6(username) {
   if (isTier7(username)) return true;
   const lower = username.toLowerCase();
   if ((CACHED_TIER6 || []).some(a => a.toLowerCase() === lower)) return true;
-  // Frontman can also be granted in-app by an Administrator+ (db.frontmanAdmins). Read
+  // Frontman can also be granted in-app by a Severity (db.frontmanAdmins). Read
   // the cache directly, not readDB(), for the same recursion-safety reason as
   // isOverseer().
   const db = CACHED_DB;
   if (!db) return false;
-  // Also true while a temporary Frontman grant (Administrator+) hasn't run out.
+  // Also true while a temporary Frontman grant (Severity) hasn't run out.
   return (db.frontmanAdmins || []).some(u => u.toLowerCase() === lower) || tier7.isTempFrontman(db, username);
 }
-// Tier 7 ("Administrator+") sits above Frontman and is a superset of it. It is only ever
+// Tier 7 ("Severity") sits above Frontman and is a superset of it. It is only ever
 // set by whoever controls the deployment (TIER7_USERNAMES / data/tier7.json),
 // never in-app, so nobody can promote themselves into it.
 function isTier7(username) {
@@ -1641,7 +1641,7 @@ function requireTier6(req, res, next) {
 }
 function requireTier7(req, res, next) {
   if (!req.session.user || !isTier7(req.session.user)) {
-    return res.status(403).json({ error: 'Administrator+ only.' });
+    return res.status(403).json({ error: 'Severity only.' });
   }
   requireLogin(req, res, next);
 }
@@ -1675,7 +1675,7 @@ app.post('/api/register', (req, res) => {
 
   const db = readDB();
   const key = username.toLowerCase();
-  // Signup Lock (Administrator+): new accounts are paused. Staff names set by the site owner still get in.
+  // Signup Lock (Severity): new accounts are paused. Staff names set by the site owner still get in.
   const signupLocked = tier7.signupLockError(db, Date.now());
   if (signupLocked && !isTier3(username) && !isTier7(username)) return res.status(403).json({ error: signupLocked, signupLocked: true });
   if (db.users[key]) return res.status(409).json({ error: 'Username already taken.' });
@@ -2214,7 +2214,7 @@ app.post('/api/chat/messages', requireLogin, (req, res) => {
     }
   }
 
-  // Chat Freeze / Slow Mode (Administrator+). Staff (Tier 3 and up) can always talk.
+  // Chat Freeze / Slow Mode (Severity). Staff (Tier 3 and up) can always talk.
   const gate = tier7.chatGate(db, roomId, req.session.user, isTier3(req.session.user), Date.now());
   if (gate) return res.status(gate.status).json({ error: gate.error });
 
@@ -2234,7 +2234,7 @@ app.post('/api/chat/messages', requireLogin, (req, res) => {
   }
 
   const senderProfile = publicProfile(record, db);
-  // Shadow Mute (Administrator+): the sender sees their message, nobody else does, and nobody is pinged by it.
+  // Shadow Mute (Severity): the sender sees their message, nobody else does, and nobody is pinged by it.
   const shadow = tier7.isShadowMuted(db, req.session.user, now);
   const mentions = shadow ? [] : extractMentions(text, db, req.session.user);
   const message = {
@@ -2296,7 +2296,7 @@ app.post('/api/chat/messages', requireLogin, (req, res) => {
   db.chat = db.chat || [];
   db.chat.push(message);
   trimRoomHistory(db, roomId);
-  // Trivia Round (Administrator+): the first correct answer in a public room wins.
+  // Trivia Round (Severity): the first correct answer in a public room wins.
   const triviaWin = !shadow && !isDmRoom(roomId) && text ? tier7.checkTrivia(db, record, text, now, ledger, addNotification) : null;
   writeDB(db);
   tier7.noteChatSent(roomId, req.session.user, now);
@@ -2774,7 +2774,7 @@ app.get('/api/events', (req, res) => {
   popup.write(`data: ${JSON.stringify(db.popup)}\n\n`);
   customize.write(`data: ${JSON.stringify(db.customize)}\n\n`);
   bannerClients.add(banner); popupClients.add(popup); customizeClients.add(customize);
-  // Administrator+ events and site effects (theme, crown, sale...) go to everyone, signed in or not.
+  // Severity events and site effects (theme, crown, sale...) go to everyone, signed in or not.
   const t7 = named('tier7');
   tier7.addClient(t7);
   if (tier7Hub) t7.write(`data: ${JSON.stringify({ kind: 'effects', effects: tier7Hub.snapshot(db) })}\n\n`);
@@ -2797,7 +2797,7 @@ app.get('/api/events', (req, res) => {
 });
 
 app.get('/api/presence/online', requireLogin, (req, res) => {
-  // Ghost Mode (Administrator+) hides an Administrator+ from this list; other Administrator+ accounts still see them.
+  // Ghost Mode (Severity) hides a Severity from this list; other Severity accounts still see them.
   const db = readDB();
   const viewerSeesGhosts = isTier7(req.session.user);
   res.json([...notifyClients.keys()].filter(u => {
@@ -3390,12 +3390,12 @@ makeFrontmanGrantRoutes('/api/frontman/overseers', 'overseerAdmins', 'Overseer',
   lower => (CACHED_OVERSEER || []).some(a => a.toLowerCase() === lower),
   u => isOverseer(u));
 
-// ── Administrator+ (Tier 7) ──────────────────────────────────────────────────
+// ── Severity (Tier 7) ──────────────────────────────────────────────────
 // Grant / revoke / temporary Frontman, live events (Treasure Chest, Trivia, Market Crash and Boom, Shop
 // Sale, Bounty, Crown, Theme Takeover), moderation (Shadow Mute, Slow Mode, Chat Freeze, Signup Lock,
 // Audit Log Undo) and quality of life (Ghost Mode, Scheduled Events, Game Spotlight). All of it lives in
 // tier7.js; this just hands it the pieces of the server it needs. Accounts in TIER6_USERNAMES / tier6.json
-// are fixed by whoever controls the deployment and can't be removed from there, and an Administrator+
+// are fixed by whoever controls the deployment and can't be removed from there, and a Severity
 // account can't be touched (they come from TIER7_USERNAMES only). Everything is written to the audit log.
 tier7Hub = tier7.mount(app, {
   readDB, writeDB, requireTier7, requireLogin, audit, ledger, addNotification, sendToUser,
@@ -3540,7 +3540,7 @@ app.get('/api/admin-abuse/boost', requireLogin, (req, res) => {
 });
 
 // Runs one admin abuse event for everyone online. Used by the Frontman route below and by Scheduled
-// Events (Administrator+). It changes db and pushes to the players, but does not save: the caller does writeDB().
+// Events (Severity). It changes db and pushes to the players, but does not save: the caller does writeDB().
 function fireAbuse(db, actor, body, opts) {
   opts = opts || {};
   const parsed = adminAbuse.parseEvent(body);
@@ -3561,7 +3561,7 @@ function fireAbuse(db, actor, body, opts) {
   const id = crypto.randomUUID();
   const label = adminAbuse.EVENTS[ev.type].label;
   const awards = new Map(); // lowercase username -> Seals received
-  const by = opts.scheduled ? `${opts.scheduledBy || 'an Administrator+'} (scheduled)` : actor;
+  const by = opts.scheduled ? `${opts.scheduledBy || 'a Severity'} (scheduled)` : actor;
   const base = { id, kind: ev.type, title: label, by, text: ev.message };
   let detail = '';
   let winner = null;
@@ -3805,7 +3805,7 @@ app.get('/api/admin/audit-log', requireTier4, (req, res) => {
   let list = db.auditLog || [];
   if (q) list = list.filter(e => [e.actor, e.action, e.target, e.detail].some(v => String(v || '').toLowerCase().includes(q)));
   const rows = list.slice(-limit).reverse();
-  // Administrator+ gets a one-click undo on the entries that can be reversed.
+  // Severity gets a one-click undo on the entries that can be reversed.
   if (isTier7(req.session.user)) {
     const now = Date.now();
     return res.json(rows.map(e => Object.assign({}, e, { undoable: tier7.undoStatus(db, e, now).ok })));
@@ -4715,7 +4715,7 @@ app.post('/api/seals/playtime-ping', requireLogin, (req, res) => {
     record.seals = round2(record.seals + boostBonus);
     ledger(db, 'minted', 'admin-abuse', boostBonus);
   }
-  // Game Spotlight (Administrator+): bonus Seals for playing the featured game, from the time measured between pings.
+  // Game Spotlight (Severity): bonus Seals for playing the featured game, from the time measured between pings.
   const spotlightBonus = gameId ? tier7.spotlightBonus(db, record, String(gameId).slice(0, 100), elapsed, now, ledger) : 0;
   checkBadges(record);
   writeDB(db);
@@ -5042,7 +5042,7 @@ app.get('/api/shop', (req, res) => {
   const owned = record ? record.inventory : [];
   const rings = (db.rings || []).map(r => ({ id: r.id, kind: 'ring', label: r.label, price: r.price, value: r.imageUrl, uploadedBy: r.uploadedBy }));
   const now = Date.now();
-  // Shop Sale (Administrator+): show the discounted price, and the normal one so the page can cross it out.
+  // Shop Sale (Severity): show the discounted price, and the normal one so the page can cross it out.
   res.json([...allShopItems(), ...rings].map(item => {
     const price = tier7.salePrice(db, item.price, now);
     return { ...item, price, ...(price !== item.price ? { originalPrice: item.price } : {}), owned: owned.includes(item.id) };
@@ -5057,7 +5057,7 @@ app.post('/api/shop/buy', requireLogin, (req, res) => {
 
   const record = db.users[req.session.user.toLowerCase()];
   if (record.inventory.includes(item.id)) return res.status(409).json({ error: 'You already own that.' });
-  const price = tier7.salePrice(db, item.price, Date.now()); // Shop Sale (Administrator+)
+  const price = tier7.salePrice(db, item.price, Date.now()); // Shop Sale (Severity)
   if (record.seals < price) return res.status(400).json({ error: 'Not enough Seals.' });
 
   record.seals -= price;

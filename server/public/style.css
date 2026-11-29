@@ -3002,7 +3002,7 @@ input, textarea, select, .search-bar { transition: border-color .18s var(--ease)
 .sl-list-row .sl-list-sub { color: var(--text-3); font-size: 11px; margin-top: 2px; }
 .sl-card .granted-user-list { max-height: 220px; }
 
-/* ── Administrator+ (Tier 7): theme takeover, event chips, chest, crown ───────────── */
+/* ── Severity (Tier 7): theme takeover, event chips, chest, crown ───────────── */
 /* A theme overrides the palette for light and dark alike (the html[data-site-theme] selector is more specific). */
 html[data-site-theme="halloween"] { --bg:#140a1c; --bg-2:#1b0f26; --bg-3:#25152f; --bg-4:#34203f; --surface:#1b0f26; --border:#3a2347; --border-2:#52306a; --text:#fff1e0; --text-2:#e5c9a8; --text-3:#c3a07c; --accent:#ff7a1a; --accent-2:#e86a0c; --accent-dim:#5c2a08; --accent-glow:rgba(255,122,26,0.3); --link:#ffb066; color-scheme: dark; }
 html[data-site-theme="christmas"] { --bg:#0e2217; --bg-2:#12301f; --bg-3:#183d28; --bg-4:#235336; --surface:#12301f; --border:#235336; --border-2:#2f6e47; --text:#f6fff8; --text-2:#cfe8d6; --text-3:#a5c9b0; --accent:#e0343b; --accent-2:#c5262d; --accent-dim:#5a1418; --accent-glow:rgba(224,52,59,0.3); --link:#ff9ea2; color-scheme: dark; }

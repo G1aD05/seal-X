@@ -1,9 +1,9 @@
-/* Administrator+ (Tier 7): the admin-panel tools and everyone's live view of the events.
+/* Severity (Tier 7): the admin-panel tools and everyone's live view of the events.
  *
  * Loaded after main.js / api.js on every page. Two halves:
  *   Tier7Live  - runs for every visitor: theme takeover, crown, chest, trivia, bounties, sale and
  *                spotlight chips, toasts. Fed by one SSE event ("tier7") plus GET /api/site-effects.
- *   Tier7Admin - the "Administrator+" group in the Admin Panel (main.js calls Tier7Admin.setup()).
+ *   Tier7Admin - the "Severity" group in the Admin Panel (main.js calls Tier7Admin.setup()).
  * Server side: server/tier7.js.
  */
 (function () {
@@ -200,7 +200,7 @@
   /* ===================================================================== */
   var Admin = (function () {
     var STATE = null;
-    var T = 'Administrator+ — ';
+    var T = 'Severity — ';
 
     function sec(title, desc, inner) {
       return '<div class="admin-divider"></div><label class="field-label">' + T + title + '</label>' +
@@ -274,7 +274,7 @@
           row(num('freeze-minutes', 'Freeze minutes', 10), btn('freeze-go', 'Freeze room'), btn('unfreeze-go', 'Unfreeze', true)) + '<div id="t7-room-status" class="modal-subtitle"></div>') +
         sec('Signup lock', 'Pauses new account registration. Existing accounts can still sign in.',
           row(num('lock-minutes', 'Minutes', 60), inp('lock-msg', 'Message shown (optional)')) + row(btn('lock-go', 'Lock sign-ups'), btn('lock-stop', 'Unlock', true)) + '<div id="t7-lock-status" class="modal-subtitle"></div>') +
-        sec('Ghost mode', 'Hides you from the online-users list for everyone except other Administrator+ accounts, and stops you being catchable.',
+        sec('Ghost mode', 'Hides you from the online-users list for everyone except other Severity accounts, and stops you being catchable.',
           '<label class="overseer-check"><input type="checkbox" id="t7-ghost"> Hide me from the online list</label>') +
         sec('Scheduled events', 'Run a Seal Rain or Lucky Hour at a set time, once or on a repeat. Times are in your own time zone. If the server is asleep for more than 10 minutes past the time, that run is skipped instead of firing late.',
           row(sel('sch-type', [['seal-rain', 'Seal Rain'], ['double-seals', 'Lucky Hour']]), num('sch-amount', 'Seals each', 10), num('sch-minutes', 'Lucky Hour minutes', 30), num('sch-mult', 'Multiplier', 2, 2)) +

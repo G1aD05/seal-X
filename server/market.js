@@ -24,7 +24,7 @@
  */
 
 const crypto = require('crypto');
-const tier7 = require('./tier7'); // Market Crash / Market Boom (Administrator+) scales every price for a while
+const tier7 = require('./tier7'); // Market Crash / Market Boom (Severity) scales every price for a while
 
 /* ---------------------------------------------------------------- tuning */
 

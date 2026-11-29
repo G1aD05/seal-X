@@ -776,7 +776,7 @@
       $('chat-input').placeholder = locked ? 'This room is frozen' : (enabled ? 'Say something…' : 'Sign in to chat…');
     }
 
-    // Slow Mode / Chat Freeze (Administrator+). The server enforces both; this just tells people why.
+    // Slow Mode / Chat Freeze (Severity). The server enforces both; this just tells people why.
     let CHAT_ENABLED = false;
     let ROOMS_LOADED_AT = Date.now();
     function roomRule() {
