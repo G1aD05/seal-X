@@ -6,18 +6,6 @@
   <meta name="color-scheme" content="dark">
   <script>try{var t=localStorage.getItem('seal-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <title>Seal</title>
-  <!-- Discord / social link-preview embed -->
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Seal">
-  <meta property="og:title" content="Seal">
-  <meta property="og:description" content="Games, tools, chat and more — all in one place.">
-  <meta property="og:image" content="https://www.seal-x.workers.dev/favicon/android-chrome-512x512.png">
-  <meta property="og:url" content="https://www.seal-x.workers.dev/">
-  <meta name="theme-color" content="#201e8a">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Seal">
-  <meta name="twitter:description" content="Games, tools, chat and more — all in one place.">
-  <meta name="twitter:image" content="https://www.seal-x.workers.dev/favicon/android-chrome-512x512.png">
   <script src="seal-loader.js"></script>
   <script src="seal-motion.js" defer></script>
   <link rel="stylesheet" href="style.css">
@@ -28,7 +16,7 @@
 
   <script src="/js/seal-log.js" data-capture-errors></script>
   <script src="/js/server-wake.js"></script>
-  <script src="/js/socket.io.js"></script>
+  <script src="https://screenlink.hostless.app/socket.io/socket.io.js"></script>
   <script src="screenlink.js"></script>
   <style>
     /* Discord community section */
@@ -262,6 +250,7 @@
     <div class="hero-content">
       <h1 class="hero-title">Games, tools, and a place to hang out.</h1>
       <p class="hero-sub">Seal is your portal to browser games, handy tools, and a live chat, all in one spot.</p>
+      <a class="t7-spotlight-card hidden" id="t7-spotlight-card" href="1.html"></a>
       <div class="hero-cta">
         <a class="btn-cta" href="1.html"><i data-icon="gamepad-2" data-size="18"></i> Play games</a>
         <a class="btn-cta-secondary" href="tools.html">Browse tools</a>
@@ -377,6 +366,7 @@
   <script src="js/cookieSync.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/tier7.js"></script>
   <script>initSealPage();</script>
   <script>
     // "Having an issue with a game?" popup: shown once per visitor (until they close it

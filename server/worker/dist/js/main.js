@@ -14,7 +14,6 @@ let CURRENT_USER = null; // { username, isAdmin } | null
 // (authorIsTier3/authorIsTier1/authorIsTier2).
 function sealTierClassFor(obj) {
   if (!obj) return '';
-  if (obj.isTier7 || obj.authorIsTier7) return 'tier7-name';
   if (obj.isTier6 || obj.authorIsTier6) return 'tier6-name';
   if (obj.isOverseer || obj.authorIsOverseer) return 'overseer-name';
   if (obj.isTier4 || obj.authorIsTier4) return 'tier4-name';
@@ -81,11 +80,11 @@ async function refreshUI() {
     $('user-info').classList.remove('hidden');
     $('auth-btn').classList.add('hidden');
     $('user-label').textContent = user;
-    $('user-label').classList.remove('tier7-name', 'tier6-name', 'overseer-name', 'tier4-name', 'tier3-name', 'tier1-name', 'tier2-name');
+    $('user-label').classList.remove('tier6-name', 'overseer-name', 'tier4-name', 'tier3-name', 'tier1-name', 'tier2-name');
     const tierClass = sealTierClassFor(CURRENT_USER);
     if (tierClass) $('user-label').classList.add(tierClass);
     applyAvatarVisual($('user-avatar'), user, CURRENT_USER.avatarColor, CURRENT_USER.avatarImage, CURRENT_USER.avatarPosition, CURRENT_USER.ringImage);
-    $('admin-btn').classList.toggle('hidden', !(CURRENT_USER.isAdmin || CURRENT_USER.isTier2Mod));
+    $('admin-btn').classList.toggle('hidden', !CURRENT_USER.isAdmin);
     if (CURRENT_USER.isTier4) { refreshEscalationBadge(); startEscalationBadgePolling(); }
     else setEscalationBadge(0);
     ensureSettingsButton();
@@ -343,205 +342,6 @@ function setupTier2Box() {
   $('tier2-claim-btn').addEventListener('click', claimTier2);
 }
 
-// ── TIER 2 MODERATOR TOOLS (granted by Tier 3) ────────────────────
-// Separate from the open, cosmetic "Get Tier 2" name above: these tools
-// only show for accounts a Tier 3+ admin has granted, and the server
-// enforces that (and every limit shown here) on its own.
-function t2Say(id, text, isErr) {
-  const el = $(id);
-  if (!el) return;
-  el.className = isErr ? 'form-error' : 'admin-hint';
-  el.textContent = text;
-}
-function t2NumOptions(values) {
-  return values.map(v => '<option value="' + v + '">' + v + '</option>').join('');
-}
-function setupTier2ModTools() {
-  if ($('t2m-mute-user')) return;
-  const heading = document.querySelector('#admin-overlay h2');
-  if (!heading) return;
-  const wrap = document.createElement('div');
-  wrap.innerHTML =
-    '<div class="admin-divider"></div>' +
-    '<label class="field-label">Tier 2 Tools</label>' +
-    '<p class="modal-subtitle" style="margin-bottom:12px;">Limited moderator tools. Everything you do here is logged, and staff can\u2019t be targeted.</p>' +
-    '<p class="admin-hint"><strong>Timed mute</strong> (minutes, reason required)</p>' +
-    '<div class="banner-row">' +
-      '<input type="text" id="t2m-mute-user" placeholder="Username" style="flex:1">' +
-      '<select id="t2m-mute-min">' + t2NumOptions([5, 15, 30, 60]) + '</select>' +
-    '</div>' +
-    '<div class="banner-row">' +
-      '<input type="text" id="t2m-mute-reason" placeholder="Reason" maxlength="200" style="flex:1">' +
-      '<button class="btn-primary" style="width:auto;" id="t2m-mute-btn">Mute</button>' +
-      '<button class="chip-btn" id="t2m-unmute-btn" title="Lift a timed mute">Unmute</button>' +
-    '</div>' +
-    '<p class="admin-hint hidden" id="t2m-mute-msg"></p>' +
-    '<p class="admin-hint" style="margin-top:14px;"><strong>Announcement</strong> (shows as the site banner; 1 per minute)</p>' +
-    '<div class="banner-row">' +
-      '<input type="text" id="t2m-banner-text" placeholder="Announcement text" maxlength="200" style="flex:1">' +
-      '<button class="btn-primary" style="width:auto;" id="t2m-banner-btn">Pin</button>' +
-      '<button class="chip-btn" id="t2m-banner-clear">Clear</button>' +
-    '</div>' +
-    '<p class="admin-hint hidden" id="t2m-banner-msg"></p>' +
-    '<p class="admin-hint" style="margin-top:14px;"><strong>Seal bonus</strong> (1\u20135 at a time, daily limit)</p>' +
-    '<div class="banner-row">' +
-      '<input type="text" id="t2m-gift-user" placeholder="Username" style="flex:1">' +
-      '<select id="t2m-gift-amt">' + t2NumOptions([1, 2, 3, 4, 5]) + '</select>' +
-      '<button class="btn-primary" style="width:auto;" id="t2m-gift-btn">Give</button>' +
-    '</div>' +
-    '<p class="admin-hint" id="t2m-gift-left"></p>' +
-    '<p class="admin-hint hidden" id="t2m-gift-msg"></p>' +
-    '<p class="admin-hint" style="margin-top:14px;"><strong>Your recent actions</strong></p>' +
-    '<div id="t2m-log" class="granted-user-list"></div>';
-  heading.closest('.modal').appendChild(wrap); // position is decided by organizeAdminPanel()
-
-  $('t2m-mute-btn').addEventListener('click', async () => {
-    const user = $('t2m-mute-user').value.trim();
-    if (!user) return t2Say('t2m-mute-msg', 'Enter a username.', true);
-    try {
-      await API.tier2Mute(user, Number($('t2m-mute-min').value), $('t2m-mute-reason').value.trim());
-      t2Say('t2m-mute-msg', user + ' muted for ' + $('t2m-mute-min').value + ' min.', false);
-      $('t2m-mute-reason').value = '';
-      refreshTier2ModPanel();
-    } catch (ex) { t2Say('t2m-mute-msg', ex.message, true); }
-  });
-  $('t2m-unmute-btn').addEventListener('click', async () => {
-    const user = $('t2m-mute-user').value.trim();
-    if (!user) return t2Say('t2m-mute-msg', 'Enter a username.', true);
-    try {
-      await API.tier2Unmute(user);
-      t2Say('t2m-mute-msg', user + ' unmuted.', false);
-      refreshTier2ModPanel();
-    } catch (ex) { t2Say('t2m-mute-msg', ex.message, true); }
-  });
-  $('t2m-banner-btn').addEventListener('click', async () => {
-    const text = $('t2m-banner-text').value.trim();
-    if (!text) return t2Say('t2m-banner-msg', 'Enter the announcement text.', true);
-    try {
-      await API.tier2SetBanner(text);
-      $('t2m-banner-text').value = '';
-      t2Say('t2m-banner-msg', 'Pinned.', false);
-      if (typeof loadBanner === 'function') loadBanner();
-      refreshTier2ModPanel();
-    } catch (ex) { t2Say('t2m-banner-msg', ex.message, true); }
-  });
-  $('t2m-banner-clear').addEventListener('click', async () => {
-    try {
-      await API.tier2ClearBanner();
-      t2Say('t2m-banner-msg', 'Cleared.', false);
-      if (typeof loadBanner === 'function') loadBanner();
-      refreshTier2ModPanel();
-    } catch (ex) { t2Say('t2m-banner-msg', ex.message, true); }
-  });
-  $('t2m-gift-btn').addEventListener('click', async () => {
-    const user = $('t2m-gift-user').value.trim();
-    if (!user) return t2Say('t2m-gift-msg', 'Enter a username.', true);
-    try {
-      const r = await API.tier2GiveSeals(user, Number($('t2m-gift-amt').value));
-      t2Say('t2m-gift-msg', 'Gave ' + $('t2m-gift-amt').value + ' Seals to ' + r.username + '.', false);
-      refreshTier2ModPanel();
-    } catch (ex) { t2Say('t2m-gift-msg', ex.message, true); }
-  });
-}
-
-async function refreshTier2ModPanel() {
-  try {
-    const me = await API.tier2Me();
-    if (me && me.isMod && $('t2m-gift-left')) {
-      $('t2m-gift-left').textContent = me.giftRemainingToday + ' of ' + me.limits.dailyGiftCap + ' Seals left to give today.';
-    }
-  } catch { /* the tool still works; the counter just stays blank */ }
-  const listEl = $('t2m-log');
-  if (!listEl) return;
-  try {
-    const rows = await API.tier2Log();
-    listEl.innerHTML = '';
-    if (!rows.length) {
-      const p = document.createElement('p');
-      p.className = 'admin-hint';
-      p.textContent = 'Nothing yet.';
-      listEl.appendChild(p);
-      return;
-    }
-    rows.slice(0, 15).forEach(e => {
-      const row = document.createElement('div');
-      row.className = 'granted-user-row';
-      const span = document.createElement('span');
-      span.textContent = new Date(e.at).toLocaleString() + ' \u2014 ' + String(e.action).replace(/^tier2-/, '') +
-        (e.target ? ' \u2192 ' + e.target : '') + (e.detail ? ' (' + e.detail + ')' : '');
-      row.appendChild(span);
-      listEl.appendChild(row);
-    });
-  } catch { listEl.textContent = 'Couldn\u2019t load your log.'; }
-}
-
-// Tier 3+: who may use the Tier 2 tools above.
-function setupTier2ModGrant() {
-  if ($('t2mod-grant-username')) return;
-  const heading = document.querySelector('#admin-overlay h2');
-  if (!heading) return;
-  const wrap = document.createElement('div');
-  wrap.innerHTML =
-    '<div class="admin-divider"></div>' +
-    '<label class="field-label">Tier 2 Moderators</label>' +
-    '<p class="modal-subtitle" style="margin-bottom:12px;">Grant the limited Tier 2 tools (timed mute, announcements, small Seal gifts). The open, cosmetic Tier 2 name does not give these.</p>' +
-    '<div class="banner-row">' +
-      '<input type="text" id="t2mod-grant-username" placeholder="Username" style="flex:1">' +
-      '<button class="btn-primary" style="width:auto;" id="t2mod-grant-btn">Grant</button>' +
-    '</div>' +
-    '<p class="form-error hidden" id="t2mod-grant-error" style="margin-bottom:10px;"></p>' +
-    '<div id="t2mods-list" class="granted-user-list"></div>';
-  heading.closest('.modal').appendChild(wrap);
-  $('t2mod-grant-btn').addEventListener('click', grantTier2Mod);
-  $('t2mod-grant-username').addEventListener('keydown', e => { if (e.key === 'Enter') grantTier2Mod(); });
-}
-async function refreshTier2Mods() {
-  const listEl = $('t2mods-list');
-  if (!listEl) return;
-  listEl.textContent = 'Loading\u2026';
-  try {
-    const users = await API.getTier2Mods();
-    listEl.innerHTML = '';
-    if (!users.length) {
-      const empty = document.createElement('p');
-      empty.className = 'admin-hint';
-      empty.textContent = 'No Tier 2 moderators yet.';
-      listEl.appendChild(empty);
-      return;
-    }
-    users.forEach(u => {
-      const row = document.createElement('div');
-      row.className = 'granted-user-row';
-      const name = document.createElement('span');
-      name.textContent = u;
-      const revoke = document.createElement('button');
-      revoke.className = 'chip-btn';
-      revoke.textContent = 'Revoke';
-      revoke.addEventListener('click', async () => {
-        try { await API.revokeTier2Mod(u); await refreshTier2Mods(); } catch {}
-      });
-      row.appendChild(name);
-      row.appendChild(revoke);
-      listEl.appendChild(row);
-    });
-  } catch { listEl.textContent = 'Couldn\u2019t load the list.'; }
-}
-async function grantTier2Mod() {
-  const input = $('t2mod-grant-username');
-  const err = $('t2mod-grant-error');
-  err.classList.add('hidden');
-  const username = input.value.trim();
-  if (!username) return;
-  try {
-    await API.grantTier2Mod(username);
-    input.value = '';
-    await refreshTier2Mods();
-  } catch (ex) {
-    err.textContent = ex.message;
-    err.classList.remove('hidden');
-  }
-}
-
 // ── ADMIN PANEL ORGANIZER ─────────────────────────────────────────
 // The panel is a long stack of sections: some are static HTML (duplicated on
 // every page), others are injected by the setup* functions when the panel
@@ -557,7 +357,7 @@ const ADMIN_GROUPS = [
   { id: 't4', name: 'Tier 4',   sub: 'Senior admin',              color: '#c77dff', access: u => !!u.isTier4 },
   { id: 'ov', name: 'Overseer', sub: 'Site-wide controls',        color: '#ffd166', access: u => !!u.isOverseer },
   { id: 't6', name: 'Frontman', sub: 'Owner controls',            color: '#22c55e', access: u => !!u.isTier6 },
-  { id: 't7', name: 'Severity', sub: 'Top-level controls',   color: '#7aa2f7', access: u => !!u.isTier7 }
+  { id: 't7', name: 'Severity', sub: 'Events, moderation & roles', color: '#ff6b9d', access: u => !!u.isTier7 }
 ];
 // Order here = order inside each group. `kw` are extra search words.
 const ADMIN_SECTIONS = [
@@ -568,8 +368,6 @@ const ADMIN_SECTIONS = [
   { re: /^image perms/i,          g: 't1', kw: 'gif images upload chat grant access' },
   { re: /^add game/i,             g: 't1', kw: 'zip upload folder thumbnail files games tools' },
   { re: /^tier 2$/i,              g: 't2', kw: 'yellow name color cosmetic' },
-  { re: /^tier 2 tools/i,         g: 't2', kw: 'mute timeout announcement banner pin seals bonus gift moderator log' },
-  { re: /^tier 2 moderators/i,    g: 't3', kw: 'grant revoke tier 2 permissions mute pin gift' },
   { re: /^user management/i,      g: 't3', kw: 'ban suspend mute escalate password logout users accounts moderate jail' },
   { re: /^tier 1 admins/i,        g: 't3', kw: 'grant revoke admin promote' },
   { re: /^give seals/i,           g: 't3', kw: 'currency coins balance money add' },
@@ -584,7 +382,21 @@ const ADMIN_SECTIONS = [
   { re: /^frontman\W+tier 4/i,      g: 't6', kw: 'grant revoke admin promote senior' },
   { re: /^frontman\W+overseers/i,   g: 't6', kw: 'grant revoke admin promote owner' },
   { re: /^frontman\W+chat monitor/i, g: 't6', kw: 'messages dm read view rooms conversations' },
-  { re: /^administrator\W+frontman/i,     g: 't7', kw: 'grant revoke admin promote demote tier 6 frontmen' },
+  { re: /^severity\W+frontman access/i, g: 't7', kw: 'grant revoke temporary frontman expire hours promote' },
+  { re: /^severity\W+treasure chest/i,   g: 't7', kw: 'event chest click first seals win drop' },
+  { re: /^severity\W+trivia/i,           g: 't7', kw: 'event question answer chat first correct win quiz' },
+  { re: /^severity\W+market crash/i,     g: 't7', kw: 'event stocks prices boom crash cheaper pricier' },
+  { re: /^severity\W+shop sale/i,        g: 't7', kw: 'event discount percent off items' },
+  { re: /^severity\W+bounty/i,           g: 't7', kw: 'event reward catch player hunt' },
+  { re: /^severity\W+crown/i,            g: 't7', kw: 'event badge name effect player' },
+  { re: /^severity\W+theme takeover/i,   g: 't7', kw: 'event reskin halloween christmas holiday colors' },
+  { re: /^severity\W+shadow mute/i,      g: 't7', kw: 'moderation mute hidden messages' },
+  { re: /^severity\W+slow mode/i,        g: 't7', kw: 'moderation chat cooldown freeze room disable messaging' },
+  { re: /^severity\W+signup lock/i,      g: 't7', kw: 'moderation registration new accounts pause' },
+  { re: /^severity\W+ghost mode/i,       g: 't7', kw: 'hide online list invisible' },
+  { re: /^severity\W+scheduled events/i, g: 't7', kw: 'schedule seal rain lucky hour recurring time' },
+  { re: /^severity\W+game spotlight/i,   g: 't7', kw: 'feature homepage game bonus seals playing' },
+  { re: /^severity\W+recent events/i,    g: 't7', kw: 'history log' },
   { re: /^data backup/i,          g: 't6', kw: 'restore download json save database db' },
   { re: /^export full site/i,     g: 't6', kw: 'zip migrate download host database db' }
 ];
@@ -708,7 +520,7 @@ function organizeAdminPanel() {
     ch.items.forEach(el => sec.appendChild(el));
     // The group header already says "Overseer", so drop the repeated prefix.
     const label = sec.querySelector('.field-label');
-    if (label) label.textContent = ch.title.replace(/^overseer\W+/i, '');
+    if (label) label.textContent = ch.title.replace(/^(overseer|severity)\W+/i, '');
     const body = ensureAdminGroup(gid).querySelector('.admin-group-body');
     body.appendChild(sec);
     // keep config order inside the group
@@ -781,17 +593,15 @@ function applyAdminFilter() {
 // the panel waiting for every check to finish before it appears.
 function openAdmin() {
   setupTier2Box();
-  if (CURRENT_USER && CURRENT_USER.isTier2Mod) setupTier2ModTools();
   const isT3 = !!(CURRENT_USER && CURRENT_USER.isTier3);
   $('tier3-panel').classList.toggle('hidden', !isT3);
   if (isT3) {
-    setupTier2ModGrant();
     setupResetSealButton();
     setupUserManagement();
     if (CURRENT_USER.isTier4) setupTier4Tools();
     if (CURRENT_USER.isOverseer) setupOverseerTools();
     if (CURRENT_USER.isTier6) setupFrontmanTools();
-    if (CURRENT_USER.isTier7) setupOwnerTools();
+    if (CURRENT_USER.isTier7 && window.Tier7Admin) Tier7Admin.setup();
   }
   organizeAdminPanel();
   $('admin-overlay').classList.remove('hidden');
@@ -814,17 +624,13 @@ async function loadAdminPanelData() {
     },
     refreshAudioSenders, refreshRingUploaders, refreshImageUploaders
   ];
-  // A Tier 2 moderator who isn't an admin can't load the admin-only sections.
-  if (CURRENT_USER && !CURRENT_USER.isAdmin) steps.length = 0;
-  if (CURRENT_USER && CURRENT_USER.isTier2Mod) steps.push(refreshTier2ModPanel);
   if (CURRENT_USER && CURRENT_USER.isTier3) {
     // The user list is the main thing people open this panel for, so it goes first.
     steps.unshift(refreshAdminUsers);
-    steps.push(refreshTier1Admins, refreshTier2Mods);
+    steps.push(refreshTier1Admins);
     if (CURRENT_USER.isTier4) steps.push(refreshTier3Admins);
     if (CURRENT_USER.isOverseer) steps.push(refreshMaintenance, refreshOverseerPolls);
     if (CURRENT_USER.isTier6) steps.push(refreshAdminAbuse, refreshFrontmanGrants, refreshFrontmanChatRooms);
-    if (CURRENT_USER.isTier7) steps.push(refreshOwnerGrants);
   }
   for (const step of steps) {
     // Stop if the panel was closed or reopened while we were loading.
@@ -1161,7 +967,7 @@ async function loadBanner() {
 // over a BroadcastChannel. When that tab closes, another tab takes over. Without those APIs each
 // tab simply opens its own single connection.
 const SiteEvents = (function () {
-  const NAMES = ['banner', 'popup', 'customize', 'incoming-audio', 'chat-notify', 'admin-notify', 'poll-new', 'poll-update', 'maintenance', 'jailed', 'admin-abuse'];
+  const NAMES = ['banner', 'popup', 'customize', 'incoming-audio', 'chat-notify', 'admin-notify', 'poll-new', 'poll-update', 'maintenance', 'jailed', 'admin-abuse', 'tier7'];
   const SNAPSHOT = ['banner', 'popup', 'customize'];
   const handlers = {}, cache = {};
   let started = false, channel = null, leader = false;
@@ -2638,7 +2444,7 @@ function adminUserStatusLabel(u) {
   return 'active';
 }
 function adminUserSortValue(u, key) {
-  if (key === 'isAdmin') return (u.isTier7 ? 7 : u.isTier6 ? 6 : u.isOverseer ? 5 : u.isTier4 ? 4 : u.isTier3 ? 3 : u.isTier1 ? 2 : u.isTier2 ? 1 : 0);
+  if (key === 'isAdmin') return (u.isTier6 ? 6 : u.isOverseer ? 5 : u.isTier4 ? 4 : u.isTier3 ? 3 : u.isTier1 ? 2 : u.isTier2 ? 1 : 0);
   if (key === 'status') return adminUserStatusLabel(u);
   if (key === 'createdAt') return u.createdAt || '';
   return u[key];
@@ -2671,7 +2477,7 @@ function renderAdminUsersTable() {
     const joined = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '\u2014';
     const viewerIsTier4 = !!(CURRENT_USER && CURRENT_USER.isTier4);
     const viewerIsOverseer = !!(CURRENT_USER && CURRENT_USER.isOverseer);
-    const tierLabel = u.isTier7 ? 'Severity' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
+    const tierLabel = u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
 
     const actions = [];
     const btn = (action, label, cls) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-action="${action}" data-user="${escapeAdminAttr(u.username)}">${label}</button>`;
@@ -3092,95 +2898,6 @@ async function refreshEscalations() {
 }
 
 // ── Overseer tools: maintenance lockout + site polls ───────────────
-// ── ADMINISTRATOR+ (Tier 7): grant / revoke Frontman ──────────────────────
-// Only accounts set in TIER7_USERNAMES / tier7.json see this. The server checks
-// the same thing on every request, so hiding the section is just convenience.
-function setupOwnerTools() {
-  const panel = $('tier3-panel');
-  if (!panel || $('owner-fm-username')) return;
-  const wrap = document.createElement('div');
-  wrap.innerHTML =
-    '<div class="admin-divider"></div>' +
-    '<label class="field-label">Severity \u2014 Frontman Access</label>' +
-    '<p class="modal-subtitle" style="margin-bottom:12px;">Grant or revoke Frontman (Tier 6) here without a redeploy. Frontmen can revoke Seals, read chats and DMs, grant Tier 4 / Overseer and fire events, so grant it carefully. Accounts marked \u201cset by env\u201d come from TIER6_USERNAMES / tier6.json and can only be removed there.</p>' +
-    '<div class="banner-row">' +
-    '<input type="text" id="owner-fm-username" placeholder="Username" style="flex:1">' +
-    '<button class="btn-primary" style="width:auto;" id="owner-fm-btn" type="button">Grant</button>' +
-    '</div>' +
-    '<p class="form-error hidden" id="owner-fm-error" style="margin-bottom:10px;"></p>' +
-    '<div id="owner-fm-list" class="granted-user-list"></div>';
-  panel.appendChild(wrap);
-  $('owner-fm-btn').addEventListener('click', ownerGrantFrontman);
-  $('owner-fm-username').addEventListener('keydown', e => { if (e.key === 'Enter') ownerGrantFrontman(); });
-}
-
-async function refreshOwnerGrants() {
-  const listEl = $('owner-fm-list');
-  if (!listEl) return;
-  try {
-    const { granted, configured } = await API.getOwnerFrontmen();
-    listEl.innerHTML = '';
-    const grantedLower = new Set(granted.map(u => u.toLowerCase()));
-    const fixed = configured.filter(u => !grantedLower.has(u.toLowerCase()));
-    if (!granted.length && !fixed.length) {
-      const hint = document.createElement('p');
-      hint.className = 'admin-hint';
-      hint.textContent = 'No Frontman accounts yet.';
-      listEl.appendChild(hint);
-      return;
-    }
-    granted.forEach(u => {
-      const row = document.createElement('div');
-      row.className = 'granted-user-row';
-      const name = document.createElement('span');
-      name.textContent = u;
-      const revoke = document.createElement('button');
-      revoke.className = 'chip-btn';
-      revoke.textContent = 'Revoke';
-      revoke.addEventListener('click', async () => {
-        if (!confirm(`Remove Frontman from ${u}?`)) return;
-        try { await API.revokeOwnerFrontman(u); await refreshOwnerGrants(); await refreshAdminUsers(); }
-        catch (ex) { alert(ex.message); }
-      });
-      row.appendChild(name);
-      row.appendChild(revoke);
-      listEl.appendChild(row);
-    });
-    fixed.forEach(u => {
-      const row = document.createElement('div');
-      row.className = 'granted-user-row';
-      const name = document.createElement('span');
-      name.textContent = u;
-      const tag = document.createElement('span');
-      tag.className = 'owner-tag';
-      tag.textContent = 'set by env';
-      row.appendChild(name);
-      row.appendChild(tag);
-      listEl.appendChild(row);
-    });
-  } catch {
-    listEl.textContent = 'Couldn\u2019t load the list.';
-  }
-}
-
-async function ownerGrantFrontman() {
-  const input = $('owner-fm-username');
-  const err = $('owner-fm-error');
-  err.classList.add('hidden');
-  const username = input.value.trim();
-  if (!username) return;
-  if (!confirm(`Give Frontman to ${username}? Frontmen can read all chats and DMs, revoke Seals and grant Overseer.`)) return;
-  try {
-    await API.grantOwnerFrontman(username);
-    input.value = '';
-    await refreshOwnerGrants();
-    await refreshAdminUsers();
-  } catch (ex) {
-    err.textContent = ex.message;
-    err.classList.remove('hidden');
-  }
-}
-
 // ── FRONTMAN (Tier 6): revoke Seals, grant Tier 4 / Overseer, read chat ──
 function setupFrontmanTools() {
   const panel = $('tier3-panel');
@@ -3908,8 +3625,16 @@ async function refreshAuditLog() {
       <td>${escapeAdminHtml(e.actor || '\u2014')}</td>
       <td>${escapeAdminHtml(e.action)}</td>
       <td>${escapeAdminHtml(e.target || '\u2014')}</td>
-      <td class="audit-detail">${escapeAdminHtml(e.detail || '')}</td>
+      <td class="audit-detail">${escapeAdminHtml(e.detail || '')}${e.undone ? ' <em>(undone)</em>' : ''}${e.undoable ? ` <button class="chip-btn" data-undo="${escapeAdminAttr(e.id)}" title="Reverse this action">Undo</button>` : ''}</td>
     </tr>`).join('') : '<tr><td colspan="5">Nothing logged yet.</td></tr>';
+    // Audit Log Undo (Severity): the server only marks an entry undoable if it can still be reversed.
+    tbody.querySelectorAll('[data-undo]').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm('Reverse this action?')) return;
+      b.disabled = true;
+      try { await API._req('/api/tier7/audit/' + encodeURIComponent(b.dataset.undo) + '/undo', { method: 'POST', body: '{}' }); }
+      catch (ex) { alert(ex.message); }
+      refreshAuditLog();
+    }));
   } catch { /* leave the table as-is */ }
 }
 

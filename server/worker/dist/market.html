@@ -6,18 +6,6 @@
   <meta name="color-scheme" content="dark">
   <script>try{var t=localStorage.getItem('seal-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
   <title>Seal — Market</title>
-  <!-- Discord / social link-preview embed -->
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Seal">
-  <meta property="og:title" content="Seal — Market">
-  <meta property="og:description" content="Buy, sell and trade with other users.">
-  <meta property="og:image" content="https://www.seal-x.workers.dev/favicon/android-chrome-512x512.png">
-  <meta property="og:url" content="https://www.seal-x.workers.dev/market.html">
-  <meta name="theme-color" content="#201e8a">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Seal — Market">
-  <meta name="twitter:description" content="Buy, sell and trade with other users.">
-  <meta name="twitter:image" content="https://www.seal-x.workers.dev/favicon/android-chrome-512x512.png">
   <script src="seal-loader.js"></script>
   <script src="seal-motion.js" defer></script>
   <link rel="stylesheet" href="style.css">
@@ -27,7 +15,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png">
 
   <script src="/js/seal-log.js" data-capture-errors></script>
-  <script src="/js/socket.io.js"></script>
+  <script src="https://screenlink.hostless.app/socket.io/socket.io.js"></script>
   <script src="screenlink.js"></script>
   <style>
     /* ── MARKET (page-specific; everything else comes from style.css) ── */
@@ -219,6 +207,7 @@
       <h1 class="page-title">Market</h1>
       <p class="page-sub">Invest Seals in a handful of made-up stocks. Prices drift on their own — buy low, sell high.</p>
       <p class="page-sub" id="econ-note" style="opacity:.75;font-size:.9em"></p>
+      <p class="t7-market-banner hidden" id="mkt-event"></p>
       <script>
         fetch('/api/economy/rules').then(function (r) { return r.json(); }).then(function (r) {
           var bits = [];
@@ -287,6 +276,7 @@
   <script src="js/cookieSync.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/tier7.js"></script>
   <script>
     let MKT_STATE = null, MKT_BUSY = false;
 
@@ -407,7 +397,21 @@
         return;
       }
       renderAll();
+      renderMarketEvent();
     }
+
+    // Market Crash / Market Boom (Severity): prices on this page already include it.
+    function renderMarketEvent() {
+      const ev = MKT_STATE && MKT_STATE.event;
+      const el = $('mkt-event');
+      if (!el) return;
+      el.classList.toggle('hidden', !ev);
+      if (!ev) return;
+      el.className = 't7-market-banner ' + (ev.kind === 'crash' ? 't7-crash-bar' : 't7-boom-bar');
+      const mins = Math.max(1, Math.round(ev.remainingMs / 60000));
+      el.textContent = (ev.kind === 'crash' ? 'Market Crash: every price is ' : 'Market Boom: every price is ') + ev.percent + '% ' + (ev.kind === 'crash' ? 'lower' : 'higher') + ' for about ' + mins + ' more minute' + (mins === 1 ? '' : 's') + '.';
+    }
+    if (window.Tier7Live) Tier7Live.onChange(() => { if (MKT_STATE) loadMarket(); });
 
     document.addEventListener('seal:user-ready', loadMarket);
     initSealPage();
