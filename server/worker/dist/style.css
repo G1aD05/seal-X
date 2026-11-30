@@ -3260,3 +3260,9 @@ html[data-site-theme="christmas"] .t7-snow-top {
   to   { filter: drop-shadow(0 0 4px var(--t7-glow-a)) drop-shadow(0 0 12px var(--t7-glow-b)); }
 }
 @media (prefers-reduced-motion: reduce) { .tier7-name { animation: none; } }
+/* Icons inside a Severity name (profile crown, leaderboard dot): the name's text is clear so the
+   gradient can show through, which also made currentColor clear and hid them. Give them a colour,
+   and on the profile header keep the crown out of the flow so the name stays centred. */
+.tier7-name svg { color: var(--t7-a); }
+.profile-name.tier7-name { position: relative; }
+.profile-name.tier7-name svg { position: absolute; top: 50%; margin: -9px 0 0 10px; }
