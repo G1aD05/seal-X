@@ -319,6 +319,7 @@
 .chat-pin-flag { display: inline-flex; color: var(--dc-text-3); align-self: center; }
 .dc-msg .chat-text { color: var(--dc-text); font-size: 16px; line-height: 1.5 !important; min-height: 1.5em; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: 0; display: block; }
 .dc-msg-body { display: flow-root; min-width: 0; }
+.dc-messages > * { flex-shrink: 0; }
 .chat-reactions:empty { display: none; }
 .dc-msg.grouped { padding-top: 0; padding-bottom: 0; }
 .dc-msg.grouped .dc-avatar-wrap, .dc-msg.grouped .dc-msg-head { display: none; }
