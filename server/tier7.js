@@ -606,7 +606,7 @@ function removeClient(c) { clients.delete(c); }
 function mount(app, deps) {
   const {
     readDB, writeDB, requireTier7, requireLogin, audit, ledger, addNotification, sendToUser,
-    isOnline, onlineNames, isTier6, isTier7, isJailed, accountBlockReason, adminAbuse, fireAbuse, configuredFrontmen, isReady
+    isOnline, onlineNames, isTier6, isTier7, isTier8, isJailed, accountBlockReason, adminAbuse, fireAbuse, configuredFrontmen, isReady
   } = deps;
 
   const snapshot = db => effectsSnapshot(db, Date.now(), {
@@ -906,7 +906,7 @@ function mount(app, deps) {
     if (throttle(db, res, now)) return;
     const rec = findUser(db, p.username);
     if (!rec) return bad(res, 404, 'No account with that username exists.');
-    if (isTier7(rec.username)) return bad(res, 400, 'You can’t put a bounty on a Severity.');
+    if (isTier8(rec.username)) return bad(res, 400, 'You can’t put a bounty on a Severity.');
     if (isJailed(rec) || accountBlockReason(rec)) return bad(res, 400, 'That account can’t be hunted right now.');
     const s = getState(db);
     if (s.bounties.some(b => lower(b.target) === lower(rec.username))) return bad(res, 409, 'They already have a bounty. Remove it first.');
@@ -965,7 +965,7 @@ function mount(app, deps) {
     const db = readDB();
     const rec = findUser(db, p.username);
     if (!rec) return bad(res, 404, 'No account with that username exists.');
-    if (isTier7(rec.username)) return bad(res, 400, 'You can’t shadow-mute a Severity.');
+    if (isTier8(rec.username)) return bad(res, 400, 'You can’t shadow-mute a Severity.');
     const now = Date.now();
     getState(db).shadowMuted[lower(rec.username)] = { by: req.session.user, at: now, until: p.minutes ? now + p.minutes * MIN : null, reason: p.reason };
     audit(db, req.session.user, 'shadow-mute', rec.username, (p.minutes ? p.minutes + 'm' : 'until lifted') + (p.reason ? ': ' + p.reason : ''));
