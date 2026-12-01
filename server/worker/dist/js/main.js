@@ -14,6 +14,7 @@ let CURRENT_USER = null; // { username, isAdmin } | null
 // (authorIsTier3/authorIsTier1/authorIsTier2).
 function sealTierClassFor(obj) {
   if (!obj) return '';
+  if (obj.isTier8 || obj.authorIsTier8) return 'tier8-name';
   if (obj.isTier7 || obj.authorIsTier7) return 'tier7-name';
   if (obj.isTier6 || obj.authorIsTier6) return 'tier6-name';
   if (obj.isOverseer || obj.authorIsOverseer) return 'overseer-name';
@@ -25,7 +26,13 @@ function sealTierClassFor(obj) {
 }
 
 // ── AUTH MODAL ──────────────────────────────────────────────────
-function openAuth() { $('auth-overlay').classList.remove('hidden'); }
+function openAuth() {
+  const overlay = $('auth-overlay');
+  overlay.classList.remove('hidden');
+  // Use modal-opening class to trigger animation (not :not(.hidden) which re-triggers on autofill)
+  requestAnimationFrame(() => overlay.classList.add('modal-opening'));
+  setTimeout(() => overlay.classList.remove('modal-opening'), 300);
+}
 function closeAuth() { $('auth-overlay').classList.add('hidden'); clearAuthErrors(); }
 
 function switchTab(tab) {
@@ -105,7 +112,7 @@ async function refreshUI() {
   // Tier 6-only nav links (ScreenLink). Hidden in the markup so nobody else
   // ever sees them; the server also refuses to serve the page to anyone else.
   document.querySelectorAll('[data-tier6-only]').forEach(el => {
-    el.classList.toggle('hidden', !(CURRENT_USER && CURRENT_USER.isTier6));
+    el.classList.toggle('hidden', !(CURRENT_USER && (CURRENT_USER.isTier6 || CURRENT_USER.isTier7 || CURRENT_USER.isTier8)));
   });
 
   document.dispatchEvent(new CustomEvent('seal:user-ready', { detail: CURRENT_USER }));
@@ -352,13 +359,14 @@ function setupTier2Box() {
 // event listener the rest of the code relies on keeps working. Safe to call
 // repeatedly: it only picks up sections that aren't organized yet.
 const ADMIN_GROUPS = [
-  { id: 't1', name: 'Tier 1',   sub: 'Admin tools',               color: '#60a5fa', access: u => !!u.isAdmin },
-  { id: 't2', name: 'Tier 2',   sub: 'Cosmetic',                  color: '#f5b942', access: () => true },
-  { id: 't3', name: 'Tier 3',   sub: 'Moderation & economy',      color: '#f87171', access: u => !!u.isTier3 },
-  { id: 't4', name: 'Tier 4',   sub: 'Senior admin',              color: '#c77dff', access: u => !!u.isTier4 },
-  { id: 'ov', name: 'Overseer', sub: 'Site-wide controls',        color: '#ffd166', access: u => !!u.isOverseer },
-  { id: 't6', name: 'Frontman', sub: 'Owner controls',            color: '#22c55e', access: u => !!u.isTier6 },
-  { id: 't7', name: 'Severity', sub: 'Events, moderation & roles', color: '#ff6b9d', access: u => !!u.isTier7 }
+  { id: 't1', name: 'Tier 1',   sub: 'Admin tools',                 color: '#60a5fa', access: u => !!u.isAdmin },
+  { id: 't2', name: 'Tier 2',   sub: 'Cosmetic',                    color: '#f5b942', access: () => true },
+  { id: 't3', name: 'Tier 3',   sub: 'Moderation & economy',        color: '#f87171', access: u => !!u.isTier3 },
+  { id: 't4', name: 'Tier 4',   sub: 'Senior admin',                color: '#c77dff', access: u => !!u.isTier4 },
+  { id: 'ov', name: 'Overseer', sub: 'Site-wide controls',          color: '#ffd166', access: u => !!u.isOverseer },
+  { id: 't6', name: 'Frontman', sub: 'Owner controls',              color: '#22c55e', access: u => !!u.isTier6 },
+  { id: 't7', name: 'Administrator+', sub: 'Grant/revoke Frontman', color: '#a855f7', access: u => !!u.isTier7 },
+  { id: 't8', name: 'Severity', sub: 'Events, moderation & roles',  color: '#ff6b9d', access: u => !!u.isTier8 }
 ];
 // Order here = order inside each group. `kw` are extra search words.
 const ADMIN_SECTIONS = [
@@ -383,20 +391,20 @@ const ADMIN_SECTIONS = [
   { re: /^frontman\W+tier 4/i,      g: 't6', kw: 'grant revoke admin promote senior' },
   { re: /^frontman\W+overseers/i,   g: 't6', kw: 'grant revoke admin promote owner' },
   { re: /^frontman\W+chat monitor/i, g: 't6', kw: 'messages dm read view rooms conversations' },
-  { re: /^severity\W+frontman access/i, g: 't7', kw: 'grant revoke temporary frontman expire hours promote' },
-  { re: /^severity\W+treasure chest/i,   g: 't7', kw: 'event chest click first seals win drop' },
-  { re: /^severity\W+trivia/i,           g: 't7', kw: 'event question answer chat first correct win quiz' },
-  { re: /^severity\W+market crash/i,     g: 't7', kw: 'event stocks prices boom crash cheaper pricier' },
-  { re: /^severity\W+shop sale/i,        g: 't7', kw: 'event discount percent off items' },
-  { re: /^severity\W+bounty/i,           g: 't7', kw: 'event reward catch player hunt' },
-  { re: /^severity\W+crown/i,            g: 't7', kw: 'event badge name effect player' },
-  { re: /^severity\W+theme takeover/i,   g: 't7', kw: 'event reskin halloween christmas holiday colors' },
-  { re: /^severity\W+shadow mute/i,      g: 't7', kw: 'moderation mute hidden messages' },
-  { re: /^severity\W+slow mode/i,        g: 't7', kw: 'moderation chat cooldown freeze room disable messaging' },
-  { re: /^severity\W+signup lock/i,      g: 't7', kw: 'moderation registration new accounts pause' },
-  { re: /^severity\W+ghost mode/i,       g: 't7', kw: 'hide online list invisible' },
-  { re: /^severity\W+scheduled events/i, g: 't7', kw: 'schedule seal rain lucky hour recurring time' },
-  { re: /^severity\W+game spotlight/i,   g: 't7', kw: 'feature homepage game bonus seals playing' },
+  { re: /^administrator\+\W+frontman access/i, g: 't7', kw: 'grant revoke temporary frontman expire hours promote' },
+  { re: /^severity\W+treasure chest/i,       g: 't8', kw: 'event chest click first seals win drop' },
+  { re: /^severity\W+trivia/i,               g: 't8', kw: 'event question answer chat first correct win quiz' },
+  { re: /^severity\W+market crash/i,         g: 't8', kw: 'event stocks prices boom crash cheaper pricier' },
+  { re: /^severity\W+shop sale/i,            g: 't8', kw: 'event discount percent off items' },
+  { re: /^severity\W+bounty/i,               g: 't8', kw: 'event reward catch player hunt' },
+  { re: /^severity\W+crown/i,                g: 't8', kw: 'event badge name effect player' },
+  { re: /^severity\W+theme takeover/i,       g: 't8', kw: 'event reskin halloween christmas holiday colors' },
+  { re: /^severity\W+shadow mute/i,          g: 't8', kw: 'moderation mute hidden messages' },
+  { re: /^severity\W+slow mode/i,            g: 't8', kw: 'moderation chat cooldown freeze room disable messaging' },
+  { re: /^severity\W+signup lock/i,          g: 't8', kw: 'moderation registration new accounts pause' },
+  { re: /^severity\W+ghost mode/i,           g: 't8', kw: 'hide online list invisible' },
+  { re: /^severity\W+scheduled events/i,     g: 't8', kw: 'schedule seal rain lucky hour recurring time' },
+  { re: /^severity\W+game spotlight/i,       g: 't8', kw: 'feature homepage game bonus seals playing' },
   { re: /^severity\W+recent events/i,    g: 't7', kw: 'history log' },
   { re: /^data backup/i,          g: 't6', kw: 'restore download json save database db' },
   { re: /^export full site/i,     g: 't6', kw: 'zip migrate download host database db' }
@@ -603,9 +611,13 @@ function openAdmin() {
     if (CURRENT_USER.isOverseer) setupOverseerTools();
     if (CURRENT_USER.isTier6) setupFrontmanTools();
     if (CURRENT_USER.isTier7 && window.Tier7Admin) Tier7Admin.setup();
+    if (CURRENT_USER.isTier8 && window.Tier7Admin) Tier7Admin.setupSeverity();
   }
   organizeAdminPanel();
-  $('admin-overlay').classList.remove('hidden');
+  const adminOverlay = $('admin-overlay');
+  adminOverlay.classList.remove('hidden');
+  requestAnimationFrame(() => adminOverlay.classList.add('modal-opening'));
+  setTimeout(() => adminOverlay.classList.remove('modal-opening'), 300);
   loadAdminPanelData();
 }
 
@@ -640,7 +652,13 @@ async function loadAdminPanelData() {
     await new Promise(r => setTimeout(r, 30)); // let the browser paint between requests
   }
 }
-function closeAdmin() { $('admin-overlay').classList.add('hidden'); }
+function closeAdmin() {
+  const el = $('admin-overlay');
+  if (el) {
+    el.classList.add('hidden');
+    el.classList.remove('modal-opening');
+  }
+}
 
 async function publishBanner() {
   const text = $('admin-banner-text').value.trim();
@@ -1023,12 +1041,16 @@ const POPUP_DISMISSED_KEY = 'seal_dismissed_popup_id';
 function showPopupModal(popup) {
   $('popup-title').textContent = popup.title || 'Update';
   $('popup-text').textContent = popup.text;
-  $('popup-overlay').classList.remove('hidden');
+  const overlay = $('popup-overlay');
+  overlay.classList.remove('hidden');
+  requestAnimationFrame(() => overlay.classList.add('modal-opening'));
+  setTimeout(() => overlay.classList.remove('modal-opening'), 300);
 }
 function dismissPopup() {
   const id = $('popup-overlay').dataset.popupId;
   if (id) localStorage.setItem(POPUP_DISMISSED_KEY, id);
   $('popup-overlay').classList.add('hidden');
+  $('popup-overlay').classList.remove('modal-opening');
 }
 function maybeShowPopup(popup) {
   if (!popup || !popup.active || !popup.id || !popup.text) return;
@@ -1258,7 +1280,10 @@ function switchSettingsTab(tab) {
 
 async function openSettings() {
   buildSettingsModal();
-  $('settings-overlay').classList.remove('hidden');
+  const overlay = $('settings-overlay');
+  overlay.classList.remove('hidden');
+  requestAnimationFrame(() => overlay.classList.add('modal-opening'));
+  setTimeout(() => overlay.classList.remove('modal-opening'), 300);
 
   const permitted = !!(CURRENT_USER && (CURRENT_USER.isAdmin || CURRENT_USER.canSendAudio));
   $('audio-permitted').classList.toggle('hidden', !permitted);
@@ -1270,7 +1295,10 @@ async function openSettings() {
 }
 function closeSettings() {
   const el = $('settings-overlay');
-  if (el) el.classList.add('hidden');
+  if (el) {
+    el.classList.add('hidden');
+    el.classList.remove('modal-opening');
+  }
 }
 
 async function refreshOnlineUsers() {
@@ -2478,7 +2506,7 @@ function renderAdminUsersTable() {
     const joined = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '\u2014';
     const viewerIsTier4 = !!(CURRENT_USER && CURRENT_USER.isTier4);
     const viewerIsOverseer = !!(CURRENT_USER && CURRENT_USER.isOverseer);
-    const tierLabel = u.isTier7 ? 'Severity' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
+    const tierLabel = u.isTier8 ? 'Severity' : u.isTier7 ? 'Administrator+' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
 
     const actions = [];
     const btn = (action, label, cls) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-action="${action}" data-user="${escapeAdminAttr(u.username)}">${label}</button>`;
@@ -2512,9 +2540,12 @@ function renderAdminUsersTable() {
     if (CURRENT_USER && CURRENT_USER.isTier6 && !isSelf && !u.isTier6) actions.push(btn('delete', 'Delete', 'danger'));
 
     const checked = ADMIN_USERS_SELECTED.has(u.username.toLowerCase());
+    // Apply tier class to an inner span so the row hover background change
+    // on the <td> doesn't interfere with background-clip:text + filter animation
+    const usernameCell = tierClass ? `<span class="${tierClass}">${escapeAdminHtml(u.username)}</span>` : escapeAdminHtml(u.username);
     return `<tr${checked ? ' class="selected"' : ''}>
       <td class="admin-users-select"><input type="checkbox" data-select="${escapeAdminAttr(u.username)}"${checked ? ' checked' : ''} aria-label="Select ${escapeAdminAttr(u.username)}"></td>
-      <td class="${tierClass}">${escapeAdminHtml(u.username)}</td>
+      <td>${usernameCell}</td>
       <td>${tierLabel}</td>
       <td>${u.seals}</td>
       <td>${u.netWorth}</td>
@@ -2566,7 +2597,7 @@ function adminBulkActionsForViewer() {
   } else {
     list.push({ action: 'escalate-suspend', label: 'Escalate suspension' }, { action: 'escalate-ban', label: 'Escalate ban' });
   }
-  if (CURRENT_USER && CURRENT_USER.isTier6) list.push({ action: 'delete', label: 'Delete', danger: true });
+  if (CURRENT_USER && (CURRENT_USER.isTier6 || CURRENT_USER.isTier7 || CURRENT_USER.isTier8)) list.push({ action: 'delete', label: 'Delete', danger: true });
   return list;
 }
 

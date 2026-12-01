@@ -415,6 +415,16 @@ button { font-family: inherit; }
 .modal input::placeholder, .modal textarea::placeholder { color: var(--text-3); }
 .modal select option { background: var(--bg-3); }
 
+/* Prevent autofill from triggering animations */
+.modal input:-webkit-autofill,
+.modal input:-webkit-autofill:hover,
+.modal input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--field-bg) inset !important;
+  box-shadow: 0 0 0 1000px var(--field-bg) inset !important;
+  -webkit-text-fill-color: var(--text) !important;
+  transition: background-color 9999s ease-out, color 9999s ease-out;
+}
+
 .auth-error, .form-error {
   color: var(--danger); font-size: 12px;
   background: rgba(239,90,90,0.1);
@@ -2363,6 +2373,8 @@ body { font-size: 14px; line-height: 1.5; font-feature-settings: normal; backgro
 .overseer-name { color: #b45309 !important; }
 .tier4-name { color: #7c3aed !important; }
 .tier6-name { color: #15803d !important; }
+.tier7-name { color: #a855f7 !important; }
+.tier8-name { color: #ca8a04 !important; }
 .admin-status-badge.jailed { color: #1d4ed8; background: rgba(37,99,235,0.12); }
 .sg-badge-done { color: #15803d; border-color: rgba(21,128,61,0.4); }
 .chat-reaction.mine { border-color: var(--accent); background: var(--accent-glow); }
@@ -2371,12 +2383,16 @@ body { font-size: 14px; line-height: 1.5; font-feature-settings: normal; backgro
   :root:not([data-theme="light"]) .overseer-name { color: #ffd166 !important; }
   :root:not([data-theme="light"]) .tier4-name { color: #c77dff !important; }
   :root:not([data-theme="light"]) .tier6-name { color: #4ade80 !important; }
+  :root:not([data-theme="light"]) .tier7-name { color: #c084fc !important; }
+  :root:not([data-theme="light"]) .tier8-name { color: #fde047 !important; }
   :root:not([data-theme="light"]) .admin-status-badge.jailed { color: #8fb0ee; background: rgba(130,160,220,0.18); }
   :root:not([data-theme="light"]) .sg-badge-done { color: #50c878; border-color: rgba(80,200,120,0.4); }
 }
 :root[data-theme="dark"] .overseer-name { color: #ffd166 !important; }
 :root[data-theme="dark"] .tier4-name { color: #c77dff !important; }
 :root[data-theme="dark"] .tier6-name { color: #4ade80 !important; }
+:root[data-theme="dark"] .tier7-name { color: #c084fc !important; }
+:root[data-theme="dark"] .tier8-name { color: #fde047 !important; }
 :root[data-theme="dark"] .admin-status-badge.jailed { color: #8fb0ee; background: rgba(130,160,220,0.18); }
 :root[data-theme="dark"] .sg-badge-done { color: #50c878; border-color: rgba(80,200,120,0.4); }
 
@@ -2758,10 +2774,10 @@ input:focus, textarea:focus, select:focus {
 /* inputs */
 input, textarea, select, .search-bar { transition: border-color .18s var(--ease), box-shadow .18s var(--ease), background-color .18s var(--ease); }
 
-/* modal: overlay fades, panel rises + scales in (plays whenever .hidden is removed) */
-.modal-overlay:not(.hidden), .mod-modal-overlay:not(.hidden), .poll-modal-overlay:not(.hidden) { animation: sm-fade .22s var(--ease) both; }
-.modal-overlay:not(.hidden) > .modal, .modal-overlay:not(.hidden) > .mod-modal, .modal-overlay:not(.hidden) > .settings-modal,
-.mod-modal-overlay:not(.hidden) > *, .poll-modal-overlay:not(.hidden) > * { animation: sm-pop .3s var(--ease) both; }
+/* modal: overlay fades, panel rises + scales in (plays when .modal-opening class is added) */
+.modal-overlay.modal-opening, .mod-modal-overlay.modal-opening, .poll-modal-overlay.modal-opening { animation: sm-fade .22s var(--ease) both; }
+.modal-overlay.modal-opening > .modal, .modal-overlay.modal-opening > .mod-modal, .modal-overlay.modal-opening > .settings-modal,
+.mod-modal-overlay.modal-opening > *, .poll-modal-overlay.modal-opening > * { animation: sm-pop .3s var(--ease) both; }
 .modal-overlay.sm-closing { animation: sm-fade-out .16s var(--ease-in) both; }
 .modal-overlay.sm-closing > .modal { animation: sm-pop-out .16s var(--ease-in) both; }
 @keyframes sm-fade     { from { opacity: 0 } to { opacity: 1 } }
@@ -3012,200 +3028,6 @@ html[data-site-theme="easter"] { --bg:#f6fff2; --bg-2:#ffffff; --bg-3:#e9f9e1; -
 html[data-site-theme="summer"] { --bg:#fffbea; --bg-2:#ffffff; --bg-3:#fff1c2; --bg-4:#ffe79a; --surface:#ffffff; --border:#f6dd8a; --border-2:#ecc650; --text:#3a2a05; --text-2:#6b5214; --text-3:#85691f; --accent:#0891b2; --accent-2:#0e7490; --accent-dim:#a5e6f2; --accent-glow:rgba(8,145,178,0.22); --link:#0e7490; color-scheme: light; }
 html[data-site-theme="neon"] { --bg:#05060f; --bg-2:#0a0c1c; --bg-3:#10132b; --bg-4:#1a1e44; --surface:#0a0c1c; --border:#23275a; --border-2:#3a40a0; --text:#eaf2ff; --text-2:#a8b8ff; --text-3:#8190d8; --accent:#00f0ff; --accent-2:#00c8d6; --accent-dim:#033d44; --accent-glow:rgba(0,240,255,0.35); --on-accent:#001417; --link:#7ff6ff; color-scheme: dark; }
 
-/* ── Christmas: snow caps (inline SVG, only while the Christmas theme is on) ─────────
-   One seamless 400x70 tile of snow with icicles, drawn on the header, card tops,
-   modals and the hero. Pure decoration: pointer-events none, no extra files. */
-html[data-site-theme="christmas"] {
-  /* snow tiles: a wavy cap with icicles, a smooth drift, long icicles, a frosty fringe, puffy clumps, plus a corner drift */
-  --snow-a: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 70' width='400' height='70' preserveAspectRatio='none'%3E%3Cg fill='%23a9c9e6' transform='translate(0,3)'%3E%3Cpath d='M0,12 C30,-2 60,-2 90,10 S170,26 200,12 C230,-2 260,-2 290,10 S370,26 400,12 L400,33 Q375,40 350,33 Q325,40 300,33 Q275,40 250,33 Q225,40 200,33 Q175,40 150,33 Q125,40 100,33 Q75,40 50,33 Q25,40 0,33Z'/%3E%3Cpath d='M18,31 C20.0,44 22.0,53 23.0,57 C24.0,53 26.0,44 28,31Z'/%3E%3Cpath d='M58,31 C60.0,38 62.0,43 63.0,45 C64.0,43 66.0,38 68,31Z'/%3E%3Cpath d='M92,31 C94.0,48 96.0,60 97.0,65 C98.0,60 100.0,48 102,31Z'/%3E%3Cpath d='M148,31 C150.0,38 152.0,42 153.0,44 C154.0,42 156.0,38 158,31Z'/%3E%3Cpath d='M188,31 C190.0,43 192.0,51 193.0,55 C194.0,51 196.0,43 198,31Z'/%3E%3Cpath d='M238,31 C240.0,46 242.0,56 243.0,61 C244.0,56 246.0,46 248,31Z'/%3E%3Cpath d='M282,31 C284.0,39 286.0,45 287.0,47 C288.0,45 290.0,39 292,31Z'/%3E%3Cpath d='M326,31 C328.0,49 330.0,62 331.0,67 C332.0,62 334.0,49 336,31Z'/%3E%3Cpath d='M368,31 C370.0,42 372.0,50 373.0,53 C374.0,50 376.0,42 378,31Z'/%3E%3C/g%3E%3Cg fill='%23f4f9ff'%3E%3Cpath d='M0,12 C30,-2 60,-2 90,10 S170,26 200,12 C230,-2 260,-2 290,10 S370,26 400,12 L400,33 Q375,40 350,33 Q325,40 300,33 Q275,40 250,33 Q225,40 200,33 Q175,40 150,33 Q125,40 100,33 Q75,40 50,33 Q25,40 0,33Z'/%3E%3Cpath d='M18,31 C20.0,44 22.0,53 23.0,57 C24.0,53 26.0,44 28,31Z'/%3E%3Cpath d='M58,31 C60.0,38 62.0,43 63.0,45 C64.0,43 66.0,38 68,31Z'/%3E%3Cpath d='M92,31 C94.0,48 96.0,60 97.0,65 C98.0,60 100.0,48 102,31Z'/%3E%3Cpath d='M148,31 C150.0,38 152.0,42 153.0,44 C154.0,42 156.0,38 158,31Z'/%3E%3Cpath d='M188,31 C190.0,43 192.0,51 193.0,55 C194.0,51 196.0,43 198,31Z'/%3E%3Cpath d='M238,31 C240.0,46 242.0,56 243.0,61 C244.0,56 246.0,46 248,31Z'/%3E%3Cpath d='M282,31 C284.0,39 286.0,45 287.0,47 C288.0,45 290.0,39 292,31Z'/%3E%3Cpath d='M326,31 C328.0,49 330.0,62 331.0,67 C332.0,62 334.0,49 336,31Z'/%3E%3Cpath d='M368,31 C370.0,42 372.0,50 373.0,53 C374.0,50 376.0,42 378,31Z'/%3E%3C/g%3E%3Cpath d='M12,13 q40,-11 80,2 M212,13 q40,-11 80,2' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-  --snow-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 50' width='400' height='50' preserveAspectRatio='none'%3E%3Cg fill='%23a9c9e6' transform='translate(0,3)'%3E%3Cpath d='M0,22 C30,22 50,5 90,5 S150,22 190,22 S240,9 290,9 S360,22 400,22 L400,36 Q300,43 200,36 T0,36Z'/%3E%3C/g%3E%3Cg fill='%23f4f9ff'%3E%3Cpath d='M0,22 C30,22 50,5 90,5 S150,22 190,22 S240,9 290,9 S360,22 400,22 L400,36 Q300,43 200,36 T0,36Z'/%3E%3C/g%3E%3Cpath d='M60,10 q20,-6 40,0 M255,13 q16,-5 32,0' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-  --snow-c: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 80' width='400' height='80' preserveAspectRatio='none'%3E%3Cg fill='%23a9c9e6' transform='translate(0,3)'%3E%3Cpath d='M0,18 C25,18 40,6 75,6 S125,20 160,18 S215,2 260,4 S350,20 400,18 L400,30 Q360,36 320,30 Q270,37 220,30 Q170,37 120,30 Q70,37 20,30 Q10,32 0,30Z'/%3E%3Cpath d='M38,30 C40.4,53 42.8,69 44.0,76 C45.2,69 47.6,53 50,30Z'/%3E%3Cpath d='M112,30 C114.4,41 116.8,49 118.0,52 C119.2,49 121.6,41 124,30Z'/%3E%3Cpath d='M214,30 C216.4,59 218.8,79 220.0,88 C221.2,79 223.6,59 226,30Z'/%3E%3Cpath d='M236,30 C238.4,39 240.8,45 242.0,48 C243.2,45 245.6,39 248,30Z'/%3E%3Cpath d='M318,30 C320.4,50 322.8,64 324.0,70 C325.2,64 327.6,50 330,30Z'/%3E%3Cpath d='M372,30 C374.4,37 376.8,42 378.0,44 C379.2,42 381.6,37 384,30Z'/%3E%3C/g%3E%3Cg fill='%23f4f9ff'%3E%3Cpath d='M0,18 C25,18 40,6 75,6 S125,20 160,18 S215,2 260,4 S350,20 400,18 L400,30 Q360,36 320,30 Q270,37 220,30 Q170,37 120,30 Q70,37 20,30 Q10,32 0,30Z'/%3E%3Cpath d='M38,30 C40.4,53 42.8,69 44.0,76 C45.2,69 47.6,53 50,30Z'/%3E%3Cpath d='M112,30 C114.4,41 116.8,49 118.0,52 C119.2,49 121.6,41 124,30Z'/%3E%3Cpath d='M214,30 C216.4,59 218.8,79 220.0,88 C221.2,79 223.6,59 226,30Z'/%3E%3Cpath d='M236,30 C238.4,39 240.8,45 242.0,48 C243.2,45 245.6,39 248,30Z'/%3E%3Cpath d='M318,30 C320.4,50 322.8,64 324.0,70 C325.2,64 327.6,50 330,30Z'/%3E%3Cpath d='M372,30 C374.4,37 376.8,42 378.0,44 C379.2,42 381.6,37 384,30Z'/%3E%3C/g%3E%3C/svg%3E");
-  --snow-d: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 50' width='400' height='50' preserveAspectRatio='none'%3E%3Cg fill='%23a9c9e6' transform='translate(0,3)'%3E%3Cpath d='M0,16 C40,6 80,6 120,14 S200,22 240,12 S340,6 400,16 L400,28 L0,28Z'/%3E%3Cpath d='M4,27 C5.8,31 7.6,34 8.5,35 C9.4,34 11.2,31 13,27Z'/%3E%3Cpath d='M29,27 C30.8,34 32.6,40 33.5,42 C34.4,40 36.2,34 38,27Z'/%3E%3Cpath d='M54,27 C55.8,34 57.6,38 58.5,40 C59.4,38 61.2,34 63,27Z'/%3E%3Cpath d='M79,27 C80.8,32 82.6,36 83.5,38 C84.4,36 86.2,32 88,27Z'/%3E%3Cpath d='M104,27 C105.8,32 107.6,35 108.5,36 C109.4,35 111.2,32 113,27Z'/%3E%3Cpath d='M129,27 C130.8,35 132.6,41 133.5,43 C134.4,41 136.2,35 138,27Z'/%3E%3Cpath d='M154,27 C155.8,34 157.6,39 158.5,41 C159.4,39 161.2,34 163,27Z'/%3E%3Cpath d='M179,27 C180.8,33 182.6,37 183.5,39 C184.4,37 186.2,33 188,27Z'/%3E%3Cpath d='M204,27 C205.8,32 207.6,36 208.5,37 C209.4,36 211.2,32 213,27Z'/%3E%3Cpath d='M229,27 C230.8,31 232.6,34 233.5,35 C234.4,34 236.2,31 238,27Z'/%3E%3Cpath d='M254,27 C255.8,34 257.6,40 258.5,42 C259.4,40 261.2,34 263,27Z'/%3E%3Cpath d='M279,27 C280.8,34 282.6,38 283.5,40 C284.4,38 286.2,34 288,27Z'/%3E%3Cpath d='M304,27 C305.8,32 307.6,36 308.5,38 C309.4,36 311.2,32 313,27Z'/%3E%3Cpath d='M329,27 C330.8,32 332.6,35 333.5,36 C334.4,35 336.2,32 338,27Z'/%3E%3Cpath d='M354,27 C355.8,35 357.6,41 358.5,43 C359.4,41 361.2,35 363,27Z'/%3E%3Cpath d='M379,27 C380.8,34 382.6,39 383.5,41 C384.4,39 386.2,34 388,27Z'/%3E%3C/g%3E%3Cg fill='%23f4f9ff'%3E%3Cpath d='M0,16 C40,6 80,6 120,14 S200,22 240,12 S340,6 400,16 L400,28 L0,28Z'/%3E%3Cpath d='M4,27 C5.8,31 7.6,34 8.5,35 C9.4,34 11.2,31 13,27Z'/%3E%3Cpath d='M29,27 C30.8,34 32.6,40 33.5,42 C34.4,40 36.2,34 38,27Z'/%3E%3Cpath d='M54,27 C55.8,34 57.6,38 58.5,40 C59.4,38 61.2,34 63,27Z'/%3E%3Cpath d='M79,27 C80.8,32 82.6,36 83.5,38 C84.4,36 86.2,32 88,27Z'/%3E%3Cpath d='M104,27 C105.8,32 107.6,35 108.5,36 C109.4,35 111.2,32 113,27Z'/%3E%3Cpath d='M129,27 C130.8,35 132.6,41 133.5,43 C134.4,41 136.2,35 138,27Z'/%3E%3Cpath d='M154,27 C155.8,34 157.6,39 158.5,41 C159.4,39 161.2,34 163,27Z'/%3E%3Cpath d='M179,27 C180.8,33 182.6,37 183.5,39 C184.4,37 186.2,33 188,27Z'/%3E%3Cpath d='M204,27 C205.8,32 207.6,36 208.5,37 C209.4,36 211.2,32 213,27Z'/%3E%3Cpath d='M229,27 C230.8,31 232.6,34 233.5,35 C234.4,34 236.2,31 238,27Z'/%3E%3Cpath d='M254,27 C255.8,34 257.6,40 258.5,42 C259.4,40 261.2,34 263,27Z'/%3E%3Cpath d='M279,27 C280.8,34 282.6,38 283.5,40 C284.4,38 286.2,34 288,27Z'/%3E%3Cpath d='M304,27 C305.8,32 307.6,36 308.5,38 C309.4,36 311.2,32 313,27Z'/%3E%3Cpath d='M329,27 C330.8,32 332.6,35 333.5,36 C334.4,35 336.2,32 338,27Z'/%3E%3Cpath d='M354,27 C355.8,35 357.6,41 358.5,43 C359.4,41 361.2,35 363,27Z'/%3E%3Cpath d='M379,27 C380.8,34 382.6,39 383.5,41 C384.4,39 386.2,34 388,27Z'/%3E%3C/g%3E%3C/svg%3E");
-  --snow-e: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' width='400' height='60' preserveAspectRatio='none'%3E%3Cg fill='%23a9c9e6' transform='translate(0,3)'%3E%3Cpath d='M0,26 A37,22 0 0 1 75,26 A33,18 0 0 1 140,26 A38,24 0 0 1 215,26 A36,20 0 0 1 290,26 A28,16 0 0 1 345,26 A28,19 0 0 1 400,26 L400,36 Q350,42 300,36 Q250,42 200,36 Q150,42 100,36 Q50,42 0,36Z'/%3E%3Cpath d='M30,36 C31.8,44 33.6,50 34.5,52 C35.4,50 37.2,44 39,36Z'/%3E%3Cpath d='M100,36 C101.8,41 103.6,44 104.5,46 C105.4,44 107.2,41 109,36Z'/%3E%3Cpath d='M170,36 C171.8,47 173.6,55 174.5,58 C175.4,55 177.2,47 179,36Z'/%3E%3Cpath d='M250,36 C251.8,42 253.6,46 254.5,48 C255.4,46 257.2,42 259,36Z'/%3E%3Cpath d='M330,36 C331.8,45 333.6,51 334.5,54 C335.4,51 337.2,45 339,36Z'/%3E%3C/g%3E%3Cg fill='%23f4f9ff'%3E%3Cpath d='M0,26 A37,22 0 0 1 75,26 A33,18 0 0 1 140,26 A38,24 0 0 1 215,26 A36,20 0 0 1 290,26 A28,16 0 0 1 345,26 A28,19 0 0 1 400,26 L400,36 Q350,42 300,36 Q250,42 200,36 Q150,42 100,36 Q50,42 0,36Z'/%3E%3Cpath d='M30,36 C31.8,44 33.6,50 34.5,52 C35.4,50 37.2,44 39,36Z'/%3E%3Cpath d='M100,36 C101.8,41 103.6,44 104.5,46 C105.4,44 107.2,41 109,36Z'/%3E%3Cpath d='M170,36 C171.8,47 173.6,55 174.5,58 C175.4,55 177.2,47 179,36Z'/%3E%3Cpath d='M250,36 C251.8,42 253.6,46 254.5,48 C255.4,46 257.2,42 259,36Z'/%3E%3Cpath d='M330,36 C331.8,45 333.6,51 334.5,54 C335.4,51 337.2,45 339,36Z'/%3E%3C/g%3E%3Cpath d='M18,16 q20,-9 40,-2 M155,14 q18,-9 36,-1 M232,14 q18,-9 36,-2' stroke='%23fff' stroke-width='2.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-  --snow-corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 90' width='150' height='90' preserveAspectRatio='none'%3E%3Cg fill='%23a9c9e6' transform='translate(0,3)'%3E%3Cpath d='M0,64 L0,36 C0,14 22,4 54,4 C100,4 126,30 150,48 L150,56 Q125,62 100,56 Q75,63 50,57 Q25,63 0,64Z'/%3E%3Cpath d='M10,58 C12.0,73 14.0,84 15.0,88 C16.0,84 18.0,73 20,58Z'/%3E%3Cpath d='M40,58 C42.0,67 44.0,73 45.0,76 C46.0,73 48.0,67 50,58Z'/%3E%3Cpath d='M72,58 C74.0,71 76.0,80 77.0,84 C78.0,80 80.0,71 82,58Z'/%3E%3Cpath d='M106,58 C108.0,65 110.0,70 111.0,72 C112.0,70 114.0,65 116,58Z'/%3E%3C/g%3E%3Cg fill='%23f4f9ff'%3E%3Cpath d='M0,64 L0,36 C0,14 22,4 54,4 C100,4 126,30 150,48 L150,56 Q125,62 100,56 Q75,63 50,57 Q25,63 0,64Z'/%3E%3Cpath d='M10,58 C12.0,73 14.0,84 15.0,88 C16.0,84 18.0,73 20,58Z'/%3E%3Cpath d='M40,58 C42.0,67 44.0,73 45.0,76 C46.0,73 48.0,67 50,58Z'/%3E%3Cpath d='M72,58 C74.0,71 76.0,80 77.0,84 C78.0,80 80.0,71 82,58Z'/%3E%3Cpath d='M106,58 C108.0,65 110.0,70 111.0,72 C112.0,70 114.0,65 116,58Z'/%3E%3C/g%3E%3Cpath d='M16,18 q28,-10 60,-4' stroke='%23fff' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-  --snow-cap: var(--snow-a);
-}
-/* Cards and panels: the snow lies ON TOP of the card's top edge. It is a ::before that sits
-   above the card, so any overflow:hidden is switched off for these cards (rounded children
-   round their own corners) and each card gets a little extra room above it. */
-html[data-site-theme="christmas"] .game-card::before,
-html[data-site-theme="christmas"] .tool-card::before,
-html[data-site-theme="christmas"] .shop-item::before,
-html[data-site-theme="christmas"] .feature-card::before,
-html[data-site-theme="christmas"] .sg-card::before,
-html[data-site-theme="christmas"] .trend-card::before,
-html[data-site-theme="christmas"] .wl-card::before,
-html[data-site-theme="christmas"] .mkt-card::before,
-html[data-site-theme="christmas"] .sl-card::before,
-html[data-site-theme="christmas"] .t7-spotlight-card::before,
-html[data-site-theme="christmas"] .profile-card::before,
-html[data-site-theme="christmas"] .add-panel::before,
-html[data-site-theme="christmas"] .ring-studio-panel::before,
-html[data-site-theme="christmas"] .customize-panel::before,
-html[data-site-theme="christmas"] .wl-panel::before {
-  content: ""; position: absolute; left: -3px; right: -3px; top: -17px; height: 36px; z-index: 3;
-  pointer-events: none;
-  background: var(--snow-cap) repeat-x left top / 240px 42px;
-}
-html[data-site-theme="christmas"] .game-card,
-html[data-site-theme="christmas"] .tool-card,
-html[data-site-theme="christmas"] .shop-item,
-html[data-site-theme="christmas"] .feature-card,
-html[data-site-theme="christmas"] .sg-card,
-html[data-site-theme="christmas"] .trend-card,
-html[data-site-theme="christmas"] .wl-card,
-html[data-site-theme="christmas"] .mkt-card,
-html[data-site-theme="christmas"] .sl-card,
-html[data-site-theme="christmas"] .t7-spotlight-card,
-html[data-site-theme="christmas"] .profile-card,
-html[data-site-theme="christmas"] .add-panel,
-html[data-site-theme="christmas"] .ring-studio-panel,
-html[data-site-theme="christmas"] .customize-panel,
-html[data-site-theme="christmas"] .wl-panel { position: relative; overflow: visible; margin-top: 20px; }
-html[data-site-theme="christmas"] .game-card .game-thumb { border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
-html[data-site-theme="christmas"] .game-card { margin-top: 0; }
-html[data-site-theme="christmas"] .game-card::before { top: -19px; height: 38px; }
-html[data-site-theme="christmas"] .game-grid { row-gap: 42px; padding-top: 34px; }
-
-/* variety: neighbouring cards cycle through the five snow styles, each a little offset */
-html[data-site-theme="christmas"] .tool-card:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .shop-item:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .feature-card:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .sg-card:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .trend-card:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .wl-card:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .mkt-card:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .sl-card:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .t7-spotlight-card:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .profile-card:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .add-panel:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .ring-studio-panel:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .customize-panel:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .wl-panel:nth-child(5n+1)::before,
-html[data-site-theme="christmas"] .game-card:nth-child(5n+1)::before { background-image: var(--snow-a); background-size: 240px 42px; background-position: 0px 0; }
-html[data-site-theme="christmas"] .tool-card:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .shop-item:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .feature-card:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .sg-card:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .trend-card:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .wl-card:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .mkt-card:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .sl-card:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .t7-spotlight-card:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .profile-card:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .add-panel:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .ring-studio-panel:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .customize-panel:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .wl-panel:nth-child(5n+2)::before,
-html[data-site-theme="christmas"] .game-card:nth-child(5n+2)::before { background-image: var(--snow-b); background-size: 240px 30px; background-position: -70px 0; }
-html[data-site-theme="christmas"] .tool-card:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .shop-item:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .feature-card:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .sg-card:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .trend-card:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .wl-card:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .mkt-card:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .sl-card:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .t7-spotlight-card:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .profile-card:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .add-panel:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .ring-studio-panel:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .customize-panel:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .wl-panel:nth-child(5n+3)::before,
-html[data-site-theme="christmas"] .game-card:nth-child(5n+3)::before { background-image: var(--snow-c); background-size: 240px 48px; background-position: -25px 0; }
-html[data-site-theme="christmas"] .tool-card:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .shop-item:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .feature-card:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .sg-card:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .trend-card:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .wl-card:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .mkt-card:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .sl-card:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .t7-spotlight-card:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .profile-card:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .add-panel:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .ring-studio-panel:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .customize-panel:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .wl-panel:nth-child(5n+4)::before,
-html[data-site-theme="christmas"] .game-card:nth-child(5n+4)::before { background-image: var(--snow-d); background-size: 240px 30px; background-position: -110px 0; }
-html[data-site-theme="christmas"] .tool-card:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .shop-item:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .feature-card:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .sg-card:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .trend-card:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .wl-card:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .mkt-card:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .sl-card:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .t7-spotlight-card:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .profile-card:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .add-panel:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .ring-studio-panel:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .customize-panel:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .wl-panel:nth-child(5n+5)::before,
-html[data-site-theme="christmas"] .game-card:nth-child(5n+5)::before { background-image: var(--snow-e); background-size: 240px 36px; background-position: -45px 0; }
-html[data-site-theme="christmas"] .tool-card:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .shop-item:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .feature-card:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .sg-card:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .trend-card:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .wl-card:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .mkt-card:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .sl-card:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .t7-spotlight-card:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .profile-card:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .add-panel:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .ring-studio-panel:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .customize-panel:nth-child(6n+2)::after,
-html[data-site-theme="christmas"] .wl-panel:nth-child(6n+2)::after {
-  content: ""; position: absolute; left: -8px; top: -34px; width: 100px; height: 60px; z-index: 4;
-  pointer-events: none; background: var(--snow-corner) no-repeat left top / 100px 60px;
-}
-html[data-site-theme="christmas"] .tool-card:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .shop-item:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .feature-card:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .sg-card:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .trend-card:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .wl-card:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .mkt-card:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .sl-card:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .t7-spotlight-card:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .profile-card:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .add-panel:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .ring-studio-panel:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .customize-panel:nth-child(6n+5)::after,
-html[data-site-theme="christmas"] .wl-panel:nth-child(6n+5)::after {
-  content: ""; position: absolute; right: -8px; top: -34px; width: 100px; height: 60px; z-index: 4;
-  pointer-events: none; background: var(--snow-corner) no-repeat left top / 100px 60px; transform: scaleX(-1);
-}
-html[data-site-theme="christmas"] .game-card:nth-child(6n+2)::after {
-  content: ""; position: absolute; right: -8px; top: -36px; width: 100px; height: 60px; z-index: 4;
-  pointer-events: none; background: var(--snow-corner) no-repeat left top / 100px 60px; transform: scaleX(-1);
-}
-/* dialogs: tier7.js gives each open dialog one of the styles at random */
-html[data-site-theme="christmas"] .t7-snow-top.s-a { background-image: var(--snow-a); background-size: 260px 45px; }
-html[data-site-theme="christmas"] .t7-snow-top.s-b { background-image: var(--snow-b); background-size: 260px 32px; }
-html[data-site-theme="christmas"] .t7-snow-top.s-c { background-image: var(--snow-c); background-size: 260px 52px; }
-html[data-site-theme="christmas"] .t7-snow-top.s-d { background-image: var(--snow-d); background-size: 260px 32px; }
-html[data-site-theme="christmas"] .t7-snow-top.s-e { background-image: var(--snow-e); background-size: 260px 39px; }
-/* header: the snow sits on the bottom edge and the icicles hang over the page */
-html[data-site-theme="christmas"] .site-header::before {
-  content: ""; position: absolute; left: 0; right: 0; pointer-events: none;
-  top: 100%; margin-top: -9px; height: 35px; z-index: 101;
-  background: var(--snow-cap) repeat-x left top / 240px 42px;
-}
-
-/* dialogs (login, Admin Panel, mod / poll / settings): the dialog scrolls, so snow inside it
-   would be clipped. tier7.js adds one .t7-snow-top into each open overlay and keeps it
-   resting on the dialog's top edge. */
-.t7-snow-top { display: none; }
-html[data-site-theme="christmas"] .t7-snow-top {
-  display: block; position: fixed; pointer-events: none; z-index: 2; height: 40px;
-  background: var(--snow-cap) repeat-x left top / 260px 45px;
-}
-@media (max-width: 700px) {
-  html[data-site-theme="christmas"] .site-header::before { background-size: 180px 31px; height: 28px; }
-}
-
 #t7-particles { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 900; }
 #t7-particles span { position: absolute; top: -40px; opacity: 0.85; animation: t7-fall linear infinite; }
 @keyframes t7-fall { to { transform: translateY(110vh) rotate(360deg); } }
@@ -3231,11 +3053,12 @@ html[data-site-theme="christmas"] .t7-snow-top {
 .t7-spotlight-card.hidden { display: none; }
 .t7-spot-tag { font-size: 10px; letter-spacing: 0.14em; font-weight: 700; color: var(--accent); }
 .shop-price-was { opacity: 0.55; }
-.admin-tab[data-tab="t7"], .admin-group[data-group="t7"] { --tier-color: #ff6b9d; }
-/* ── Severity (Tier 7) name: yellow-to-blue neon with a soft pulsing glow ─────── */
+.admin-tab[data-tab="t7"], .admin-group[data-group="t7"] { --tier-color: #a855f7; }
+.admin-tab[data-tab="t8"], .admin-group[data-group="t8"] { --tier-color: #ff6b9d; }
+/* ── Administrator+ (Tier 7) name: purple-to-pink gradient with soft glow ─────── */
 .tier7-name {
-  --t7-a: #ca8a04; --t7-b: #1d4ed8;
-  --t7-glow-a: rgba(234,179,8,0.45); --t7-glow-b: rgba(37,99,235,0.45);
+  --t7-a: #a855f7; --t7-b: #ec4899;
+  --t7-glow-a: rgba(168,85,247,0.45); --t7-glow-b: rgba(236,72,153,0.45);
   background: linear-gradient(90deg, var(--t7-a), var(--t7-b));
   background-size: 200% 100%;
   -webkit-background-clip: text; background-clip: text;
@@ -3245,13 +3068,13 @@ html[data-site-theme="christmas"] .t7-snow-top {
   animation: t7-name-shift 5s ease-in-out infinite alternate, t7-name-glow 2.6s ease-in-out infinite alternate;
 }
 :root[data-theme="dark"] .tier7-name {
-  --t7-a: #fde047; --t7-b: #60a5fa;
-  --t7-glow-a: rgba(253,224,71,0.75); --t7-glow-b: rgba(96,165,250,0.8);
+  --t7-a: #c084fc; --t7-b: #f472b6;
+  --t7-glow-a: rgba(192,132,252,0.75); --t7-glow-b: rgba(244,114,182,0.75);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .tier7-name {
-    --t7-a: #fde047; --t7-b: #60a5fa;
-    --t7-glow-a: rgba(253,224,71,0.75); --t7-glow-b: rgba(96,165,250,0.8);
+    --t7-a: #c084fc; --t7-b: #f472b6;
+    --t7-glow-a: rgba(192,132,252,0.75); --t7-glow-b: rgba(244,114,182,0.75);
   }
 }
 @keyframes t7-name-shift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
@@ -3260,9 +3083,34 @@ html[data-site-theme="christmas"] .t7-snow-top {
   to   { filter: drop-shadow(0 0 4px var(--t7-glow-a)) drop-shadow(0 0 12px var(--t7-glow-b)); }
 }
 @media (prefers-reduced-motion: reduce) { .tier7-name { animation: none; } }
-/* Icons inside a Severity name (profile crown, leaderboard dot): the name's text is clear so the
-   gradient can show through, which also made currentColor clear and hid them. Give them a colour,
-   and on the profile header keep the crown out of the flow so the name stays centred. */
-.tier7-name svg { color: var(--t7-a); }
-.profile-name.tier7-name { position: relative; }
-.profile-name.tier7-name svg { position: absolute; top: 50%; margin: -9px 0 0 10px; }
+
+/* ── Severity (Tier 8) name: yellow-to-blue neon with intense pulsing glow ─────── */
+.tier8-name {
+  --t8-a: #ca8a04; --t8-b: #1d4ed8;
+  --t8-glow-a: rgba(234,179,8,0.6); --t8-glow-b: rgba(37,99,235,0.6);
+  background: linear-gradient(90deg, var(--t8-a), var(--t8-b));
+  background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent !important;
+  font-weight: 800;
+  filter: drop-shadow(0 0 3px var(--t8-glow-a)) drop-shadow(0 0 8px var(--t8-glow-b));
+  animation: t8-name-shift 4s ease-in-out infinite alternate, t8-name-glow 2s ease-in-out infinite alternate;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+:root[data-theme="dark"] .tier8-name {
+  --t8-a: #fde047; --t8-b: #60a5fa;
+  --t8-glow-a: rgba(253,224,71,0.9); --t8-glow-b: rgba(96,165,250,0.95);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tier8-name {
+    --t8-a: #fde047; --t8-b: #60a5fa;
+    --t8-glow-a: rgba(253,224,71,0.9); --t8-glow-b: rgba(96,165,250,0.95);
+  }
+}
+@keyframes t8-name-shift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@keyframes t8-name-glow {
+  from { filter: drop-shadow(0 0 3px var(--t8-glow-a)) drop-shadow(0 0 8px var(--t8-glow-b)); }
+  to   { filter: drop-shadow(0 0 6px var(--t8-glow-a)) drop-shadow(0 0 16px var(--t8-glow-b)); }
+}
+@media (prefers-reduced-motion: reduce) { .tier8-name { animation: none; } }
