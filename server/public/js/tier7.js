@@ -426,7 +426,7 @@
       }).catch(function () { /* the panel keeps its last state */ });
     }
 
-    return { setup: setup, refresh: refresh, setupSeverity: function() { setup(); } };
+    return { setup: setup, refresh: refresh };
   })();
 
   window.Tier7Admin = Admin;
