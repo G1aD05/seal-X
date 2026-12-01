@@ -13,14 +13,6 @@
   var req = function (path, method, body) {
     return API._req(path, { method: method || 'GET', body: body === undefined ? undefined : JSON.stringify(body) });
   };
-  // main.js declares CURRENT_USER with `let`, which is NOT a property of window, so
-  // window.CURRENT_USER is always undefined. Read the shared global binding instead.
-  function me() {
-    try {
-      var u = (typeof CURRENT_USER !== 'undefined') ? CURRENT_USER : null;
-      return (u && u.username) ? u : null;
-    } catch (e) { return null; }
-  }
   function fmtMs(ms) {
     var s = Math.max(0, Math.round(ms / 1000));
     if (s < 90) return s + 's';
@@ -53,49 +45,9 @@
     }
 
     /* ---- theme takeover ---- */
-    /* ---- christmas: snow resting on top of dialogs ----
-       Dialogs scroll, so a snow ::before inside them would be clipped. Instead one fixed
-       .t7-snow-top per open overlay is positioned on the dialog's top edge (CSS draws it). */
-    var SNOW_OVERLAYS = '.modal-overlay, .mod-modal-overlay, .poll-modal-overlay';
-    var SNOW_DIALOG = ':scope > .modal, :scope > .mod-modal, :scope > .settings-modal';
-    var snowObs = null, snowRaf = 0, snowUntil = 0, snowWatching = [];
-    function placeSnow() {
-      var on = document.documentElement.getAttribute('data-site-theme') === 'christmas';
-      document.querySelectorAll(SNOW_OVERLAYS).forEach(function (ov) {
-        var cap = ov.querySelector(':scope > .t7-snow-top');
-        var dlg = on && !ov.classList.contains('hidden') ? ov.querySelector(SNOW_DIALOG) : null;
-        var r = dlg ? dlg.getBoundingClientRect() : null;
-        if (!r || !r.width) { if (cap) cap.style.display = 'none'; return; }
-        if (!cap) { cap = document.createElement('div'); cap.className = 't7-snow-top s-' + 'abcde'.charAt(Math.floor(Math.random() * 5)); cap.setAttribute('aria-hidden', 'true'); ov.appendChild(cap); }
-        cap.style.display = '';
-        cap.style.left = (r.left - 3) + 'px';
-        cap.style.width = (r.width + 6) + 'px';
-        cap.style.top = (r.top - 21) + 'px';
-        if (window.ResizeObserver && snowObs && snowWatching.indexOf(dlg) === -1) { snowWatching.push(dlg); snowObs.observe(dlg); }
-      });
-    }
-    // The dialog animates in and can grow while its data loads, so keep it in step for a moment.
-    function syncSnow() {
-      snowUntil = Date.now() + 800;
-      if (snowRaf) return;
-      (function frame() {
-        placeSnow();
-        snowRaf = Date.now() < snowUntil ? requestAnimationFrame(frame) : 0;
-      })();
-    }
-    function startSnow() {
-      if (snowObs || !window.MutationObserver) return;
-      if (window.ResizeObserver) snowObs = new ResizeObserver(syncSnow);
-      new MutationObserver(function () {
-        if (document.querySelector('.t7-snow-top') || document.querySelector('.modal-overlay:not(.hidden), .mod-modal-overlay:not(.hidden), .poll-modal-overlay:not(.hidden)')) syncSnow();
-      }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
-      window.addEventListener('resize', syncSnow);
-    }
-
     function applyTheme(t) {
       var root = document.documentElement;
       if (t) root.setAttribute('data-site-theme', t.id); else root.removeAttribute('data-site-theme');
-      startSnow(); syncSnow();
       if (!particles) {
         particles = document.createElement('div');
         particles.id = 't7-particles';
@@ -152,11 +104,11 @@
       if (e.sale) strip.appendChild(chip('t7-sale', '🏷️ ' + e.sale.percent + '% off the shop <small>' + fmtMs(e.sale.endsAt - now) + '</small>', 'shop.html'));
       if (e.spotlight) strip.appendChild(chip('t7-spot', '🎮 Spotlight: <b>' + esc(e.spotlight.gameName) + '</b> +' + e.spotlight.bonusPerMinute + '/min <small>' + fmtMs(e.spotlight.endsAt - now) + '</small>', 'play.html?c=games&g=' + encodeURIComponent(e.spotlight.gameId)));
       if (e.market) strip.appendChild(chip(e.market.kind === 'crash' ? 't7-crash' : 't7-boom', (e.market.kind === 'crash' ? '📉 Market Crash' : '📈 Market Boom') + ' ' + e.market.percent + '% <small>' + fmtMs(e.market.endsAt - now) + '</small>', 'market.html'));
-      var myName = (me() ? me().username : '').toLowerCase();
+      var me = (window.CURRENT_USER && CURRENT_USER.username || '').toLowerCase();
       (e.bounties || []).forEach(function (b) {
-        var mine = b.target.toLowerCase() === myName;
+        var mine = b.target.toLowerCase() === me;
         var c = chip('t7-bounty', '🎯 <b>' + esc(b.target) + '</b> ' + b.amount + ' Seals' + (b.targetOnline ? '' : ' <small>(hiding)</small>') + (mine ? ' <small>(you!)</small>' : ''));
-        if (!mine && me()) {
+        if (!mine && window.CURRENT_USER) {
           c.style.cursor = 'pointer';
           c.title = 'Click to try to catch them';
           c.addEventListener('click', function () {
@@ -190,7 +142,7 @@
       b.style.left = (8 + Math.random() * 78) + '%';
       b.style.top = (18 + Math.random() * 60) + '%';
       b.addEventListener('click', function () {
-        if (!me()) { toast('Treasure Chest', 'Sign in to open chests.'); return; }
+        if (!window.CURRENT_USER) { toast('Treasure Chest', 'Sign in to open chests.'); return; }
         b.disabled = true;
         req('/api/tier7/chest/' + encodeURIComponent(d.id) + '/claim', 'POST', {}).then(function (r) {
           toast('Treasure Chest', 'You got there first! +' + r.amount + ' Seals');
@@ -474,7 +426,7 @@
       }).catch(function () { /* the panel keeps its last state */ });
     }
 
-    return { setup: setup, refresh: refresh };
+    return { setup: setup, refresh: refresh, setupSeverity: function() { setup(); } };
   })();
 
   window.Tier7Admin = Admin;
