@@ -1,9 +1,9 @@
-/* Severity (Tier 7): the admin-panel tools and everyone's live view of the events.
+/* Severity (Tier 8) and Administrator+ (Tier 7): the admin-panel tools and everyone's live view of the events.
  *
  * Loaded after main.js / api.js on every page. Two halves:
  *   Tier7Live  - runs for every visitor: theme takeover, crown, chest, trivia, bounties, sale and
  *                spotlight chips, toasts. Fed by one SSE event ("tier7") plus GET /api/site-effects.
- *   Tier7Admin - the "Severity" group in the Admin Panel (main.js calls Tier7Admin.setup()).
+ *   Tier7Admin - the "Administrator+" and "Severity" groups in the Admin Panel (main.js calls Tier7Admin.setup()).
  * Server side: server/tier7.js.
  */
 (function () {
@@ -250,8 +250,9 @@
     var STATE = null;
     var T = 'Severity — ';
 
-    function sec(title, desc, inner) {
-      return '<div class="admin-divider"></div><label class="field-label">' + T + title + '</label>' +
+    var isFull = function () { var u = me(); return !!(u && u.isTier8); }; // Severity gets every tool; Administrator+ only the Frontman section
+    function sec(title, desc, inner, prefix) {
+      return '<div class="admin-divider"></div><label class="field-label">' + (prefix || T) + title + '</label>' +
         (desc ? '<p class="modal-subtitle" style="margin-bottom:12px;">' + desc + '</p>' : '') +
         '<div class="overseer-box">' + inner + '<p class="form-error hidden" data-err></p><p class="form-success hidden" data-ok></p></div>';
     }
@@ -288,13 +289,14 @@
 
     function setup() {
       var panel = $('tier3-panel');
-      if (!panel || $('t7-chest-amount')) return;
+      if (!panel || $('t7-fm-user')) return;
       var wrap = document.createElement('div');
       wrap.innerHTML =
         sec('Frontman access', 'Grant or revoke Frontman, or give it for a set number of hours — it ends by itself. Accounts marked “owner” come from TIER6_USERNAMES / tier6.json and can only be removed there.',
           row(inp('fm-user', 'Username'), num('fm-hours', 'Hours (temporary)', 24)) +
           row(btn('fm-grant', 'Grant Frontman'), btn('fm-temp', 'Grant for hours', true)) +
-          '<div id="t7-fm-list" class="granted-user-list"></div>') +
+          '<div id="t7-fm-list" class="granted-user-list"></div>', 'Administrator+ — ') +
+        (!isFull() ? '' :
         sec('Treasure Chest', 'Puts a chest on everyone’s screen. The first person to click it wins the Seals (they are minted and logged).',
           row(num('chest-amount', 'Seals', 50), num('chest-seconds', 'Seconds it stays', 60)) +
           row(inp('chest-msg', 'Message (optional)')) + btn('chest-go', 'Drop chest')) +
@@ -332,16 +334,17 @@
         sec('Game spotlight', 'Features a game on the homepage and gives players bonus Seals for the time they play it (measured by the server), up to a cap per player.',
           row(sel('sp-game', [])) + row(num('sp-rate', 'Bonus Seals per minute', 2, 0.5), num('sp-cap', 'Max per player', 25), num('sp-hours', 'Hours', 24)) +
           row(btn('sp-go', 'Start spotlight'), btn('sp-stop', 'End early', true)) + '<div id="t7-sp-status" class="modal-subtitle"></div>') +
-        sec('Recent events', '', '<div id="t7-history" class="granted-user-list"></div>');
+        sec('Recent events', '', '<div id="t7-history" class="granted-user-list"></div>'));
       panel.appendChild(wrap);
       bind();
       refresh();
-      setInterval(function () { if ($('t7-chest-amount') && $('admin-overlay') && !$('admin-overlay').classList.contains('hidden')) refresh(); }, 15000);
+      setInterval(function () { if ($('t7-fm-user') && $('admin-overlay') && !$('admin-overlay').classList.contains('hidden')) refresh(); }, 15000);
     }
 
     function bind() {
       wire('fm-grant', function () { return req('/api/tier7/frontmen', 'POST', { username: val('fm-user') }); }, 'Frontman granted.');
       wire('fm-temp', function () { return req('/api/tier7/frontmen/temp', 'POST', { username: val('fm-user'), hours: val('fm-hours') }); }, 'Temporary Frontman granted.');
+      if (!isFull()) return; // Administrator+ stops here: the rest is Severity only
       wire('chest-go', function () { return req('/api/tier7/chest', 'POST', { amount: val('chest-amount'), seconds: val('chest-seconds'), message: val('chest-msg') }); }, 'Chest dropped.');
       wire('trivia-go', function () { return req('/api/tier7/trivia', 'POST', { question: val('trivia-q'), answer: val('trivia-a'), amount: val('trivia-amount'), seconds: val('trivia-seconds') }); }, 'Trivia started.');
       wire('trivia-stop', function () { return req('/api/tier7/trivia', 'DELETE'); }, 'Round cancelled.');
@@ -419,11 +422,11 @@
     function status(id, text) { var el = $(id); if (el) el.textContent = text; }
 
     function refresh() {
-      return Promise.all([req('/api/tier7/state'), req('/api/tier7/frontmen')]).then(function (r) {
+      return Promise.all([isFull() ? req('/api/tier7/state') : Promise.resolve(null), req('/api/tier7/frontmen')]).then(function (r) {
         STATE = r[0]; var fm = r[1];
         var now = Date.now();
-        var ef = STATE.effects;
-        if (!ef) return;
+        var ef = STATE && STATE.effects;
+        if (isFull() && !ef) return;
 
         var rows = [];
         (fm.granted || []).forEach(function (u) { rows.push(userRow(u, '', '<button class="chip-btn" data-fm-revoke="' + esc(u) + '">Revoke</button>')); });
@@ -432,6 +435,7 @@
         (fm.configured || []).filter(function (u) { return !granted.has(u.toLowerCase()); }).forEach(function (u) { rows.push(userRow(u, 'owner', '')); });
         setList('t7-fm-list', rows, 'Nobody has been granted Frontman here.');
         act('[data-fm-revoke]', function (b) { return req('/api/tier7/frontmen/' + encodeURIComponent(b.dataset.fmRevoke), 'DELETE'); });
+        if (!isFull()) return;
 
         fillSelect('theme-id', STATE.themes.map(function (t) { return [t.id, t.label]; }), true);
         fillSelect('room', STATE.rooms.map(function (r) { return [r.id, '# ' + r.name]; }), true);
