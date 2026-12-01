@@ -2512,9 +2512,12 @@ function renderAdminUsersTable() {
     if (CURRENT_USER && CURRENT_USER.isTier6 && !isSelf && !u.isTier6) actions.push(btn('delete', 'Delete', 'danger'));
 
     const checked = ADMIN_USERS_SELECTED.has(u.username.toLowerCase());
+    // Apply tier class to an inner span so the row hover background change
+    // on the <td> doesn't interfere with background-clip:text + filter animation
+    const usernameCell = tierClass ? `<span class="${tierClass}">${escapeAdminHtml(u.username)}</span>` : escapeAdminHtml(u.username);
     return `<tr${checked ? ' class="selected"' : ''}>
       <td class="admin-users-select"><input type="checkbox" data-select="${escapeAdminAttr(u.username)}"${checked ? ' checked' : ''} aria-label="Select ${escapeAdminAttr(u.username)}"></td>
-      <td class="${tierClass}">${escapeAdminHtml(u.username)}</td>
+      <td>${usernameCell}</td>
       <td>${tierLabel}</td>
       <td>${u.seals}</td>
       <td>${u.netWorth}</td>
