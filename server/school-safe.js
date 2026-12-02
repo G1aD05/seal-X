@@ -81,10 +81,9 @@ function matchers(db) {
     // Whole word / phrase, with common endings, on the word-separated text.
     spaced.push(new RegExp('(?:^|[^a-z])' + parts.join('[^a-z]+') + SUFFIXES + '(?![a-z])'));
     const letters = n.replace(/ /g, '');
-    if (STRONG.includes(letters) || (custom.has(w) && letters.length >= 4)) {
-      glued.push(new RegExp(stretchy(letters)));
-      inside.push(new RegExp(stretchy(letters)));
-    }
+    if (STRONG.includes(letters)) glued.push(new RegExp(stretchy(letters)));
+    // In usernames an admin's own words also count when glued to other letters.
+    if (STRONG.includes(letters) || (custom.has(w) && letters.length >= 4)) inside.push(new RegExp(stretchy(letters)));
     exact.push(new RegExp('^' + stretchy(letters) + '(?:s|es|ed|ing|er|ers|y|z)?$'));
   }
   cache = { spaced, glued, exact, inside };

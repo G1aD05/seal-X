@@ -26,6 +26,7 @@ test('leaves ordinary words alone', () => {
 test('custom words are blocked and matched as whole words with endings', () => {
   assert.equal(ss.textBlocked(on(['banana']), 'I like Bananas'), true);
   assert.equal(ss.textBlocked(on(['banana']), 'bananarama'), false);
+  assert.equal(ss.nameBlocked(on(['banana']), 'bananarama'), true);
 });
 
 test('usernames: strong words anywhere, short words only as a whole part', () => {
