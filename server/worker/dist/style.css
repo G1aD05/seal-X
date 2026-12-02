@@ -3002,7 +3002,7 @@ input, textarea, select, .search-bar { transition: border-color .18s var(--ease)
 .sl-list-row .sl-list-sub { color: var(--text-3); font-size: 11px; margin-top: 2px; }
 .sl-card .granted-user-list { max-height: 220px; }
 
-/* ── Severity (Tier 8): theme takeover, event chips, chest, crown ───────────── */
+/* ── Severity (Tier 9): theme takeover, event chips, chest, crown ───────────── */
 /* A theme overrides the palette for light and dark alike (the html[data-site-theme] selector is more specific). */
 html[data-site-theme="halloween"] { --bg:#140a1c; --bg-2:#1b0f26; --bg-3:#25152f; --bg-4:#34203f; --surface:#1b0f26; --border:#3a2347; --border-2:#52306a; --text:#fff1e0; --text-2:#e5c9a8; --text-3:#c3a07c; --accent:#ff7a1a; --accent-2:#e86a0c; --accent-dim:#5c2a08; --accent-glow:rgba(255,122,26,0.3); --link:#ffb066; color-scheme: dark; }
 html[data-site-theme="christmas"] { --bg:#0e2217; --bg-2:#12301f; --bg-3:#183d28; --bg-4:#235336; --surface:#12301f; --border:#235336; --border-2:#2f6e47; --text:#f6fff8; --text-2:#cfe8d6; --text-3:#a5c9b0; --accent:#e0343b; --accent-2:#c5262d; --accent-dim:#5a1418; --accent-glow:rgba(224,52,59,0.3); --link:#ff9ea2; color-scheme: dark; }
@@ -3232,8 +3232,8 @@ html[data-site-theme="christmas"] .t7-snow-top {
 .t7-spot-tag { font-size: 10px; letter-spacing: 0.14em; font-weight: 700; color: var(--accent); }
 .shop-price-was { opacity: 0.55; }
 .admin-tab[data-tab="t7"], .admin-group[data-group="t7"] { --tier-color: #ff6b9d; }
-/* ── Severity (Tier 8) name: yellow-to-blue neon with a soft pulsing glow ─────── */
-.tier8-name {
+/* ── Severity (Tier 9) name: yellow-to-blue neon with a soft pulsing glow ─────── */
+.tier9-name {
   --t7-a: #ca8a04; --t7-b: #1d4ed8;
   --t7-glow-a: rgba(234,179,8,0.45); --t7-glow-b: rgba(37,99,235,0.45);
   background: linear-gradient(90deg, var(--t7-a), var(--t7-b));
@@ -3244,12 +3244,12 @@ html[data-site-theme="christmas"] .t7-snow-top {
   filter: drop-shadow(0 0 2px var(--t7-glow-a)) drop-shadow(0 0 6px var(--t7-glow-b));
   animation: t7-name-shift 5s ease-in-out infinite alternate, t7-name-glow 2.6s ease-in-out infinite alternate;
 }
-:root[data-theme="dark"] .tier8-name {
+:root[data-theme="dark"] .tier9-name {
   --t7-a: #fde047; --t7-b: #60a5fa;
   --t7-glow-a: rgba(253,224,71,0.75); --t7-glow-b: rgba(96,165,250,0.8);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .tier8-name {
+  :root:not([data-theme="light"]) .tier9-name {
     --t7-a: #fde047; --t7-b: #60a5fa;
     --t7-glow-a: rgba(253,224,71,0.75); --t7-glow-b: rgba(96,165,250,0.8);
   }
@@ -3259,15 +3259,20 @@ html[data-site-theme="christmas"] .t7-snow-top {
   from { filter: drop-shadow(0 0 2px var(--t7-glow-a)) drop-shadow(0 0 5px var(--t7-glow-b)); }
   to   { filter: drop-shadow(0 0 4px var(--t7-glow-a)) drop-shadow(0 0 12px var(--t7-glow-b)); }
 }
-@media (prefers-reduced-motion: reduce) { .tier8-name { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tier9-name { animation: none; } }
 /* Icons inside a Severity name (profile crown, leaderboard dot): the name's text is clear so the
    gradient can show through, which also made currentColor clear and hid them. Give them a colour,
    and on the profile header keep the crown out of the flow so the name stays centred. */
-.tier8-name svg { color: var(--t7-a); }
-.profile-name.tier8-name { position: relative; }
-.profile-name.tier8-name svg { position: absolute; top: 50%; margin: -9px 0 0 10px; }
+.tier9-name svg { color: var(--t7-a); }
+.profile-name.tier9-name { position: relative; }
+.profile-name.tier9-name svg { position: absolute; top: 50%; margin: -9px 0 0 10px; }
 
 /* Administrator+ (Tier 7) name: warm orange, a step below Severity's neon. */
 .tier7-name { color: #c2570a !important; font-weight: 600; }
 :root[data-theme="dark"] .tier7-name { color: #ff9f43 !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tier7-name { color: #ff9f43 !important; } }
+
+/* Goat (Tier 8) name: teal. */
+.tier8-name { color: #0f766e !important; font-weight: 600; }
+:root[data-theme="dark"] .tier8-name { color: #2dd4bf !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tier8-name { color: #2dd4bf !important; } }

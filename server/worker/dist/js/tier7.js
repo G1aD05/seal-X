@@ -1,9 +1,9 @@
-/* Severity (Tier 8) and Administrator+ (Tier 7): the admin-panel tools and everyone's live view of the events.
+/* Severity (Tier 9), Goat (Tier 8) and Administrator+ (Tier 7): the admin-panel tools and everyone's live view of the events.
  *
  * Loaded after main.js / api.js on every page. Two halves:
  *   Tier7Live  - runs for every visitor: theme takeover, crown, chest, trivia, bounties, sale and
  *                spotlight chips, toasts. Fed by one SSE event ("tier7") plus GET /api/site-effects.
- *   Tier7Admin - the "Administrator+" and "Severity" groups in the Admin Panel (main.js calls Tier7Admin.setup()).
+ *   Tier7Admin - the "Administrator+", "Goat" and "Severity" groups in the Admin Panel (main.js calls Tier7Admin.setup()).
  * Server side: server/tier7.js.
  */
 (function () {
@@ -250,7 +250,8 @@
     var STATE = null;
     var T = 'Severity — ';
 
-    var isFull = function () { var u = me(); return !!(u && u.isTier8); }; // Severity gets every tool; Administrator+ only the Frontman section
+    var isFull = function () { var u = me(); return !!(u && u.isTier9); }; // Severity (tier 9): every tool
+    var isGoat = function () { var u = me(); return !!(u && u.isTier8); }; // Goat (tier 8) and up: the stock-market tools. Administrator+ gets only Frontman access
     function sec(title, desc, inner, prefix) {
       return '<div class="admin-divider"></div><label class="field-label">' + (prefix || T) + title + '</label>' +
         (desc ? '<p class="modal-subtitle" style="margin-bottom:12px;">' + desc + '</p>' : '') +
@@ -296,6 +297,15 @@
           row(inp('fm-user', 'Username'), num('fm-hours', 'Hours (temporary)', 24)) +
           row(btn('fm-grant', 'Grant Frontman'), btn('fm-temp', 'Grant for hours', true)) +
           '<div id="t7-fm-list" class="granted-user-list"></div>', 'Administrator+ — ') +
+        (!isGoat() ? '' :
+        sec('Market Crash / Boom', 'Scales every stock price for a while. It is applied to what players see and trade at; the underlying prices keep moving as usual.',
+          row(sel('mk-kind', [['crash', 'Market Crash (cheaper)'], ['boom', 'Market Boom (pricier)']]), num('mk-percent', 'Percent', 30), num('mk-minutes', 'Minutes', 15)) +
+          row(btn('mk-go', 'Start'), btn('mk-stop', 'End early', true)) + '<div id="t7-mk-status" class="modal-subtitle"></div>', 'Goat — ') +
+        sec('Stock market', 'Set a stock’s price, change how much it swings each minute, or freeze the whole market. Players see the change straight away.',
+          row(sel('gm-symbol', []), num('gm-price', 'New price', 100, 1), btn('gm-price-go', 'Set price')) +
+          row(num('gm-vol', 'Swing % per minute (0–20)', 2, 0), btn('gm-vol-go', 'Set swing')) +
+          row(btn('gm-pause', 'Freeze market', true), btn('gm-resume', 'Resume market')) +
+          '<div id="t7-gm-status" class="modal-subtitle"></div><div id="t7-gm-list" class="granted-user-list"></div>', 'Goat — ')) +
         (!isFull() ? '' :
         sec('Treasure Chest', 'Puts a chest on everyone’s screen. The first person to click it wins the Seals (they are minted and logged).',
           row(num('chest-amount', 'Seals', 50), num('chest-seconds', 'Seconds it stays', 60)) +
@@ -304,9 +314,6 @@
           row(inp('trivia-q', 'Question')) + row(inp('trivia-a', 'Answer (or answer1 | answer2)')) +
           row(num('trivia-amount', 'Seals', 50), num('trivia-seconds', 'Seconds', 60)) +
           row(btn('trivia-go', 'Start trivia'), btn('trivia-stop', 'Cancel round', true))) +
-        sec('Market Crash / Boom', 'Scales every stock price for a while. It is applied to what players see and trade at; the underlying prices keep moving as usual.',
-          row(sel('mk-kind', [['crash', 'Market Crash (cheaper)'], ['boom', 'Market Boom (pricier)']]), num('mk-percent', 'Percent', 30), num('mk-minutes', 'Minutes', 15)) +
-          row(btn('mk-go', 'Start'), btn('mk-stop', 'End early', true)) + '<div id="t7-mk-status" class="modal-subtitle"></div>') +
         sec('Shop Sale', 'Discounts every paid shop item for everyone.',
           row(num('sale-percent', 'Percent off', 25), num('sale-minutes', 'Minutes', 60)) +
           row(inp('sale-msg', 'Message (optional)')) + row(btn('sale-go', 'Start sale'), btn('sale-stop', 'End early', true)) + '<div id="t7-sale-status" class="modal-subtitle"></div>') +
@@ -344,12 +351,18 @@
     function bind() {
       wire('fm-grant', function () { return req('/api/tier7/frontmen', 'POST', { username: val('fm-user') }); }, 'Frontman granted.');
       wire('fm-temp', function () { return req('/api/tier7/frontmen/temp', 'POST', { username: val('fm-user'), hours: val('fm-hours') }); }, 'Temporary Frontman granted.');
-      if (!isFull()) return; // Administrator+ stops here: the rest is Severity only
+      if (isGoat()) {
+        wire('mk-go', function () { return req('/api/tier7/market-event', 'POST', { kind: val('mk-kind'), percent: val('mk-percent'), minutes: val('mk-minutes') }); }, 'Market event started.');
+        wire('mk-stop', function () { return req('/api/tier7/market-event', 'DELETE'); }, 'Ended.');
+        wire('gm-price-go', function () { return req('/api/goat/market/price', 'POST', { symbol: val('gm-symbol'), price: val('gm-price') }); }, 'Price set.');
+        wire('gm-vol-go', function () { return req('/api/goat/market/volatility', 'POST', { symbol: val('gm-symbol'), percent: val('gm-vol') }); }, 'Swing set.');
+        wire('gm-pause', function () { return req('/api/goat/market/pause', 'POST', { paused: true }); }, 'Market frozen.');
+        wire('gm-resume', function () { return req('/api/goat/market/pause', 'POST', { paused: false }); }, 'Market running.');
+      }
+      if (!isFull()) return; // Administrator+ and Goat stop here: the rest is Severity only
       wire('chest-go', function () { return req('/api/tier7/chest', 'POST', { amount: val('chest-amount'), seconds: val('chest-seconds'), message: val('chest-msg') }); }, 'Chest dropped.');
       wire('trivia-go', function () { return req('/api/tier7/trivia', 'POST', { question: val('trivia-q'), answer: val('trivia-a'), amount: val('trivia-amount'), seconds: val('trivia-seconds') }); }, 'Trivia started.');
       wire('trivia-stop', function () { return req('/api/tier7/trivia', 'DELETE'); }, 'Round cancelled.');
-      wire('mk-go', function () { return req('/api/tier7/market-event', 'POST', { kind: val('mk-kind'), percent: val('mk-percent'), minutes: val('mk-minutes') }); }, 'Market event started.');
-      wire('mk-stop', function () { return req('/api/tier7/market-event', 'DELETE'); }, 'Ended.');
       wire('sale-go', function () { return req('/api/tier7/sale', 'POST', { percent: val('sale-percent'), minutes: val('sale-minutes'), message: val('sale-msg') }); }, 'Sale started.');
       wire('sale-stop', function () { return req('/api/tier7/sale', 'DELETE'); }, 'Sale ended.');
       wire('bounty-go', function () { return req('/api/tier7/bounties', 'POST', { username: val('bounty-user'), amount: val('bounty-amount'), hours: val('bounty-hours'), note: val('bounty-note') }); }, 'Bounty placed.');
@@ -422,8 +435,8 @@
     function status(id, text) { var el = $(id); if (el) el.textContent = text; }
 
     function refresh() {
-      return Promise.all([isFull() ? req('/api/tier7/state') : Promise.resolve(null), req('/api/tier7/frontmen')]).then(function (r) {
-        STATE = r[0]; var fm = r[1];
+      return Promise.all([isFull() ? req('/api/tier7/state') : Promise.resolve(null), req('/api/tier7/frontmen'), isGoat() ? req('/api/goat/market') : Promise.resolve(null)]).then(function (r) {
+        STATE = r[0]; var fm = r[1]; var gm = r[2];
         var now = Date.now();
         var ef = STATE && STATE.effects;
         if (isFull() && !ef) return;
@@ -435,6 +448,12 @@
         (fm.configured || []).filter(function (u) { return !granted.has(u.toLowerCase()); }).forEach(function (u) { rows.push(userRow(u, 'owner', '')); });
         setList('t7-fm-list', rows, 'Nobody has been granted Frontman here.');
         act('[data-fm-revoke]', function (b) { return req('/api/tier7/frontmen/' + encodeURIComponent(b.dataset.fmRevoke), 'DELETE'); });
+        if (gm) {
+          fillSelect('gm-symbol', gm.stocks.map(function (x) { return [x.symbol, x.symbol + ' — ' + x.name]; }), true);
+          setList('t7-gm-list', gm.stocks.map(function (x) { return userRow(x.symbol + ' — ' + x.name, x.price + ' Seals · swing ' + x.volatilityPercent + '%', ''); }), 'No stocks.');
+          status('t7-gm-status', gm.paused ? 'The market is frozen: prices are holding still.' : 'The market is running.');
+          status('t7-mk-status', gm.event ? (gm.event.kind === 'crash' ? 'Crash' : 'Boom') + ' ' + gm.event.percent + '% — ' + fmtMs(gm.event.remainingMs) + ' left.' : 'No market event running.');
+        }
         if (!isFull()) return;
 
         fillSelect('theme-id', STATE.themes.map(function (t) { return [t.id, t.label]; }), true);
@@ -442,7 +461,6 @@
         fillSelect('sp-game', STATE.games.map(function (g) { return [g.id, g.name]; }), true);
         $('t7-ghost').checked = !!STATE.ghost;
 
-        status('t7-mk-status', ef.market ? (ef.market.kind === 'crash' ? 'Crash' : 'Boom') + ' ' + ef.market.percent + '% — ' + fmtMs(ef.market.remainingMs) + ' left.' : 'No market event running.');
         status('t7-sale-status', ef.sale ? ef.sale.percent + '% off — ' + fmtMs(ef.sale.remainingMs) + ' left.' : 'No sale running.');
         status('t7-crown-status', ef.crown ? ef.crown.username + ' is crowned — ' + fmtMs(ef.crown.remainingMs) + ' left.' : 'Nobody is crowned.');
         status('t7-theme-status', ef.theme ? ef.theme.label + ' — ' + fmtMs(ef.theme.remainingMs) + ' left.' : 'Normal theme.');

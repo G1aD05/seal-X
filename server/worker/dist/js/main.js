@@ -14,6 +14,7 @@ let CURRENT_USER = null; // { username, isAdmin } | null
 // (authorIsTier3/authorIsTier1/authorIsTier2).
 function sealTierClassFor(obj) {
   if (!obj) return '';
+  if (obj.isTier9 || obj.authorIsTier9) return 'tier9-name';
   if (obj.isTier8 || obj.authorIsTier8) return 'tier8-name';
   if (obj.isTier7 || obj.authorIsTier7) return 'tier7-name';
   if (obj.isTier6 || obj.authorIsTier6) return 'tier6-name';
@@ -82,7 +83,7 @@ async function refreshUI() {
     $('user-info').classList.remove('hidden');
     $('auth-btn').classList.add('hidden');
     $('user-label').textContent = user;
-    $('user-label').classList.remove('tier8-name', 'tier7-name', 'tier6-name', 'overseer-name', 'tier4-name', 'tier3-name', 'tier1-name', 'tier2-name');
+    $('user-label').classList.remove('tier9-name', 'tier8-name', 'tier7-name', 'tier6-name', 'overseer-name', 'tier4-name', 'tier3-name', 'tier1-name', 'tier2-name');
     const tierClass = sealTierClassFor(CURRENT_USER);
     if (tierClass) $('user-label').classList.add(tierClass);
     applyAvatarVisual($('user-avatar'), user, CURRENT_USER.avatarColor, CURRENT_USER.avatarImage, CURRENT_USER.avatarPosition, CURRENT_USER.ringImage);
@@ -360,7 +361,8 @@ const ADMIN_GROUPS = [
   { id: 'ov', name: 'Overseer', sub: 'Site-wide controls',        color: '#ffd166', access: u => !!u.isOverseer },
   { id: 't6', name: 'Frontman', sub: 'Owner controls',            color: '#22c55e', access: u => !!u.isTier6 },
   { id: 't7', name: 'Administrator+', sub: 'Frontman roles',         color: '#ff9f43', access: u => !!u.isTier7 },
-  { id: 't8', name: 'Severity', sub: 'Events, moderation & more', color: '#ff6b9d', access: u => !!u.isTier8 }
+  { id: 't8', name: 'Goat', sub: 'Stock market',                   color: '#2dd4bf', access: u => !!u.isTier8 },
+  { id: 't9', name: 'Severity', sub: 'Events, moderation & more', color: '#ff6b9d', access: u => !!u.isTier9 }
 ];
 // Order here = order inside each group. `kw` are extra search words.
 const ADMIN_SECTIONS = [
@@ -386,20 +388,21 @@ const ADMIN_SECTIONS = [
   { re: /^frontman\W+overseers/i,   g: 't6', kw: 'grant revoke admin promote owner' },
   { re: /^frontman\W+chat monitor/i, g: 't6', kw: 'messages dm read view rooms conversations' },
   { re: /^administrator\W+frontman access/i, g: 't7', kw: 'grant revoke temporary frontman expire hours promote' },
-  { re: /^severity\W+treasure chest/i,   g: 't8', kw: 'event chest click first seals win drop' },
-  { re: /^severity\W+trivia/i,           g: 't8', kw: 'event question answer chat first correct win quiz' },
-  { re: /^severity\W+market crash/i,     g: 't8', kw: 'event stocks prices boom crash cheaper pricier' },
-  { re: /^severity\W+shop sale/i,        g: 't8', kw: 'event discount percent off items' },
-  { re: /^severity\W+bounty/i,           g: 't8', kw: 'event reward catch player hunt' },
-  { re: /^severity\W+crown/i,            g: 't8', kw: 'event badge name effect player' },
-  { re: /^severity\W+theme takeover/i,   g: 't8', kw: 'event reskin halloween christmas holiday colors' },
-  { re: /^severity\W+shadow mute/i,      g: 't8', kw: 'moderation mute hidden messages' },
-  { re: /^severity\W+slow mode/i,        g: 't8', kw: 'moderation chat cooldown freeze room disable messaging' },
-  { re: /^severity\W+signup lock/i,      g: 't8', kw: 'moderation registration new accounts pause' },
-  { re: /^severity\W+ghost mode/i,       g: 't8', kw: 'hide online list invisible' },
-  { re: /^severity\W+scheduled events/i, g: 't8', kw: 'schedule seal rain lucky hour recurring time' },
-  { re: /^severity\W+game spotlight/i,   g: 't8', kw: 'feature homepage game bonus seals playing' },
-  { re: /^severity\W+recent events/i,    g: 't8', kw: 'history log' },
+  { re: /^severity\W+treasure chest/i,   g: 't9', kw: 'event chest click first seals win drop' },
+  { re: /^severity\W+trivia/i,           g: 't9', kw: 'event question answer chat first correct win quiz' },
+  { re: /^goat\W+market crash/i,         g: 't8', kw: 'event stocks prices boom crash cheaper pricier' },
+  { re: /^goat\W+stock market/i,         g: 't8', kw: 'set price freeze pause volatility swing shares stocks' },
+  { re: /^severity\W+shop sale/i,        g: 't9', kw: 'event discount percent off items' },
+  { re: /^severity\W+bounty/i,           g: 't9', kw: 'event reward catch player hunt' },
+  { re: /^severity\W+crown/i,            g: 't9', kw: 'event badge name effect player' },
+  { re: /^severity\W+theme takeover/i,   g: 't9', kw: 'event reskin halloween christmas holiday colors' },
+  { re: /^severity\W+shadow mute/i,      g: 't9', kw: 'moderation mute hidden messages' },
+  { re: /^severity\W+slow mode/i,        g: 't9', kw: 'moderation chat cooldown freeze room disable messaging' },
+  { re: /^severity\W+signup lock/i,      g: 't9', kw: 'moderation registration new accounts pause' },
+  { re: /^severity\W+ghost mode/i,       g: 't9', kw: 'hide online list invisible' },
+  { re: /^severity\W+scheduled events/i, g: 't9', kw: 'schedule seal rain lucky hour recurring time' },
+  { re: /^severity\W+game spotlight/i,   g: 't9', kw: 'feature homepage game bonus seals playing' },
+  { re: /^severity\W+recent events/i,    g: 't9', kw: 'history log' },
   { re: /^data backup/i,          g: 't6', kw: 'restore download json save database db' },
   { re: /^export full site/i,     g: 't6', kw: 'zip migrate download host database db' }
 ];
@@ -523,7 +526,7 @@ function organizeAdminPanel() {
     ch.items.forEach(el => sec.appendChild(el));
     // The group header already says "Overseer", so drop the repeated prefix.
     const label = sec.querySelector('.field-label');
-    if (label) label.textContent = ch.title.replace(/^(overseer|administrator|severity)\W+/i, '');
+    if (label) label.textContent = ch.title.replace(/^(overseer|administrator|goat|severity)\W+/i, '');
     const body = ensureAdminGroup(gid).querySelector('.admin-group-body');
     body.appendChild(sec);
     // keep config order inside the group
@@ -2447,7 +2450,7 @@ function adminUserStatusLabel(u) {
   return 'active';
 }
 function adminUserSortValue(u, key) {
-  if (key === 'isAdmin') return (u.isTier8 ? 8 : u.isTier7 ? 7 : u.isTier6 ? 6 : u.isOverseer ? 5 : u.isTier4 ? 4 : u.isTier3 ? 3 : u.isTier1 ? 2 : u.isTier2 ? 1 : 0);
+  if (key === 'isAdmin') return (u.isTier9 ? 9 : u.isTier8 ? 8 : u.isTier7 ? 7 : u.isTier6 ? 6 : u.isOverseer ? 5 : u.isTier4 ? 4 : u.isTier3 ? 3 : u.isTier1 ? 2 : u.isTier2 ? 1 : 0);
   if (key === 'status') return adminUserStatusLabel(u);
   if (key === 'createdAt') return u.createdAt || '';
   return u[key];
@@ -2480,7 +2483,7 @@ function renderAdminUsersTable() {
     const joined = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '\u2014';
     const viewerIsTier4 = !!(CURRENT_USER && CURRENT_USER.isTier4);
     const viewerIsOverseer = !!(CURRENT_USER && CURRENT_USER.isOverseer);
-    const tierLabel = u.isTier8 ? 'Severity' : u.isTier7 ? 'Administrator+' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
+    const tierLabel = u.isTier9 ? 'Severity' : u.isTier8 ? 'Goat' : u.isTier7 ? 'Administrator+' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
 
     const actions = [];
     const btn = (action, label, cls) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-action="${action}" data-user="${escapeAdminAttr(u.username)}">${label}</button>`;
@@ -3630,7 +3633,7 @@ async function refreshAuditLog() {
       <td>${escapeAdminHtml(e.target || '\u2014')}</td>
       <td class="audit-detail">${escapeAdminHtml(e.detail || '')}${e.undone ? ' <em>(undone)</em>' : ''}${e.undoable ? ` <button class="chip-btn" data-undo="${escapeAdminAttr(e.id)}" title="Reverse this action">Undo</button>` : ''}</td>
     </tr>`).join('') : '<tr><td colspan="5">Nothing logged yet.</td></tr>';
-    // Audit Log Undo (Severity, tier 8): the server only marks an entry undoable if it can still be reversed.
+    // Audit Log Undo (Severity, tier 9): the server only marks an entry undoable if it can still be reversed.
     tbody.querySelectorAll('[data-undo]').forEach(b => b.addEventListener('click', async () => {
       if (!confirm('Reverse this action?')) return;
       b.disabled = true;
