@@ -26,6 +26,7 @@ const market = require('./market');
 const adminAbuse = require('./admin-abuse');
 const tier7 = require('./tier7');
 const schoolSafe = require('./school-safe');
+const bots = require('./bots');
 let tier7Hub = null; // set when the Severity routes are mounted (see below)
 const mountWorlds = require('./worlds');
 const { attachScreenLink } = require('./screenlink-server');
@@ -1750,7 +1751,7 @@ app.post('/api/register', (req, res) => {
   if (schoolSafe.nameBlocked(db, username) && !isTier3(username) && !isTier7(username)) {
     return res.status(400).json({ error: schoolSafe.NAME_ERROR, schoolSafe: true });
   }
-  if (db.users[key]) return res.status(409).json({ error: 'Username already taken.' });
+  if (db.users[key] || bots.isBotName(db, username)) return res.status(409).json({ error: 'Username already taken.' });
   const dev = requestDevice(req);
   const devBan = deviceBanFor(db, dev, username); // staff names are exempt, like at login
   if (devBan) return res.status(403).json({ error: deviceBanMessage(devBan) });
@@ -2375,6 +2376,7 @@ app.post('/api/chat/messages', requireLogin, (req, res) => {
   tier7.noteChatSent(roomId, req.session.user, now);
 
   broadcastChat(roomId, 'message', tier7.publicMessage(message), shadow ? req.session.user : undefined);
+  if (!shadow) bots.onChatMessage(message);
   if (triviaWin && tier7Hub) {
     tier7Hub.broadcast({ kind: 'trivia-end', id: triviaWin.id, winner: triviaWin.winner, amount: triviaWin.amount, answer: triviaWin.display, text: `${triviaWin.winner} answered \u201c${triviaWin.display}\u201d and won ${triviaWin.amount} Seals!` });
   }
@@ -3479,6 +3481,7 @@ tier7Hub = tier7.mount(app, {
   configuredFrontmen: () => CACHED_TIER6 || [],
   isReady: () => !!CACHED_DB
 });
+bots.mount(app, { readDB, writeDB, requireLogin, isTier3, audit, schoolSafe, broadcastChat, trimRoomHistory });
 schoolSafe.mount(app, { readDB, writeDB, requireTier7, audit, onToggle: () => broadcastBanner() });
 
 // Take Seals away from an account (the counterpart of /api/admin/give-seals).

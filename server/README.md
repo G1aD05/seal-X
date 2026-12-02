@@ -504,3 +504,19 @@ address directly and lift bans. A banned IP can't load pages or call the API, si
 ### School-safe mode (Administrator+ and above)
 
 A switch in the Admin Panel (Administrator+ group) for school use. While it is **on**, chat messages and edits containing a blocked word are refused (HTTP 400, `schoolSafe: true`), and new accounts can't be registered with a blocked word in the username. Existing usernames aren't touched; the panel lists any that contain a blocked word. It uses a built-in word list plus custom words an Administrator+ adds (up to 200). Matching handles capitals, l33t numbers, `f.u.c.k` / `f u c k` and stretched letters, and works on whole words so everyday words ("class", "Scunthorpe") pass. Staff usernames set by the site owner are exempt at sign-up. Toggling and word changes are written to the audit log. Routes: `GET /api/school-safe` (public on/off), `GET/POST /api/tier7/school-safe`, `POST /api/tier7/school-safe/words`, `DELETE /api/tier7/school-safe/words/:word`. State is stored as `db.schoolSafe`; code is in `school-safe.js`.
+
+## Chat bots (NVIDIA NIM)
+
+Signed-in users can make AI chatbots at `/bots.html` ("Bots" button next to the room list in chat). Give a bot a name, a personality and a model. In any **public** room, typing `@botname` or replying to one of its messages makes it answer. Bots never answer in DMs and never answer other bots.
+
+| Env var | Meaning |
+| --- | --- |
+| `NVIDIA_API_KEY` | Key from build.nvidia.com. Stays on the server; browsers never see it. |
+| `NVIDIA_BASE_URL` | Default `https://integrate.api.nvidia.com/v1`. Set to your own NIM (`http://host:8000/v1`); a key is then optional. |
+| `NVIDIA_MODELS` | Optional comma-separated allow-list of model ids. Unset = any `org/model` id. |
+| `NVIDIA_DEFAULT_MODEL` | Default `meta/llama-3.1-8b-instruct`. |
+| `BOT_MAX_PER_USER` | Bots per user (default 3; Tier 3 admins unlimited). |
+| `BOT_DAILY_LIMIT` | Replies per bot per day (default 300). |
+| `BOTS_DISABLED=1` | Turn bots off. |
+
+Limits: 3 s cooldown per bot, 30 triggers per person per hour, 4 model calls at once site-wide, 30 s timeout. With School-safe mode on, blocked words in a prompt skip the bot and blocked words in its answer are replaced. Bot names can't match any account (or be registered later). Owners (and Tier 3) can edit/delete; the personality text is only visible to the owner.
