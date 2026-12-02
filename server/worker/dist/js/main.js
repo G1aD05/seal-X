@@ -14,6 +14,8 @@ let CURRENT_USER = null; // { username, isAdmin } | null
 // (authorIsTier3/authorIsTier1/authorIsTier2).
 function sealTierClassFor(obj) {
   if (!obj) return '';
+  if (obj.isTier9 || obj.authorIsTier9) return 'tier9-name';
+  if (obj.isTier8 || obj.authorIsTier8) return 'tier8-name';
   if (obj.isTier7 || obj.authorIsTier7) return 'tier7-name';
   if (obj.isTier6 || obj.authorIsTier6) return 'tier6-name';
   if (obj.isOverseer || obj.authorIsOverseer) return 'overseer-name';
@@ -81,7 +83,7 @@ async function refreshUI() {
     $('user-info').classList.remove('hidden');
     $('auth-btn').classList.add('hidden');
     $('user-label').textContent = user;
-    $('user-label').classList.remove('tier7-name', 'tier6-name', 'overseer-name', 'tier4-name', 'tier3-name', 'tier1-name', 'tier2-name');
+    $('user-label').classList.remove('tier9-name', 'tier8-name', 'tier7-name', 'tier6-name', 'overseer-name', 'tier4-name', 'tier3-name', 'tier1-name', 'tier2-name');
     const tierClass = sealTierClassFor(CURRENT_USER);
     if (tierClass) $('user-label').classList.add(tierClass);
     applyAvatarVisual($('user-avatar'), user, CURRENT_USER.avatarColor, CURRENT_USER.avatarImage, CURRENT_USER.avatarPosition, CURRENT_USER.ringImage);
@@ -358,7 +360,9 @@ const ADMIN_GROUPS = [
   { id: 't4', name: 'Tier 4',   sub: 'Senior admin',              color: '#c77dff', access: u => !!u.isTier4 },
   { id: 'ov', name: 'Overseer', sub: 'Site-wide controls',        color: '#ffd166', access: u => !!u.isOverseer },
   { id: 't6', name: 'Frontman', sub: 'Owner controls',            color: '#22c55e', access: u => !!u.isTier6 },
-  { id: 't7', name: 'Severity', sub: 'Events, moderation & roles', color: '#ff6b9d', access: u => !!u.isTier7 }
+  { id: 't7', name: 'Administrator+', sub: 'Frontman roles & School-safe',         color: '#ff9f43', access: u => !!u.isTier7 },
+  { id: 't8', name: 'Goat', sub: 'Stock market',                   color: '#2dd4bf', access: u => !!u.isTier8 },
+  { id: 't9', name: 'Severity', sub: 'Events, moderation & more', color: '#ff6b9d', access: u => !!u.isTier9 }
 ];
 // Order here = order inside each group. `kw` are extra search words.
 const ADMIN_SECTIONS = [
@@ -383,21 +387,23 @@ const ADMIN_SECTIONS = [
   { re: /^frontman\W+tier 4/i,      g: 't6', kw: 'grant revoke admin promote senior' },
   { re: /^frontman\W+overseers/i,   g: 't6', kw: 'grant revoke admin promote owner' },
   { re: /^frontman\W+chat monitor/i, g: 't6', kw: 'messages dm read view rooms conversations' },
-  { re: /^severity\W+frontman access/i, g: 't7', kw: 'grant revoke temporary frontman expire hours promote' },
-  { re: /^severity\W+treasure chest/i,   g: 't7', kw: 'event chest click first seals win drop' },
-  { re: /^severity\W+trivia/i,           g: 't7', kw: 'event question answer chat first correct win quiz' },
-  { re: /^severity\W+market crash/i,     g: 't7', kw: 'event stocks prices boom crash cheaper pricier' },
-  { re: /^severity\W+shop sale/i,        g: 't7', kw: 'event discount percent off items' },
-  { re: /^severity\W+bounty/i,           g: 't7', kw: 'event reward catch player hunt' },
-  { re: /^severity\W+crown/i,            g: 't7', kw: 'event badge name effect player' },
-  { re: /^severity\W+theme takeover/i,   g: 't7', kw: 'event reskin halloween christmas holiday colors' },
-  { re: /^severity\W+shadow mute/i,      g: 't7', kw: 'moderation mute hidden messages' },
-  { re: /^severity\W+slow mode/i,        g: 't7', kw: 'moderation chat cooldown freeze room disable messaging' },
-  { re: /^severity\W+signup lock/i,      g: 't7', kw: 'moderation registration new accounts pause' },
-  { re: /^severity\W+ghost mode/i,       g: 't7', kw: 'hide online list invisible' },
-  { re: /^severity\W+scheduled events/i, g: 't7', kw: 'schedule seal rain lucky hour recurring time' },
-  { re: /^severity\W+game spotlight/i,   g: 't7', kw: 'feature homepage game bonus seals playing' },
-  { re: /^severity\W+recent events/i,    g: 't7', kw: 'history log' },
+  { re: /^administrator\W+frontman access/i, g: 't7', kw: 'grant revoke temporary frontman expire hours promote' },
+  { re: /^administrator\W+school-safe/i,      g: 't7', kw: 'school safe filter profanity swear words block chat usernames lockdown' },
+  { re: /^severity\W+treasure chest/i,   g: 't9', kw: 'event chest click first seals win drop' },
+  { re: /^severity\W+trivia/i,           g: 't9', kw: 'event question answer chat first correct win quiz' },
+  { re: /^goat\W+market crash/i,         g: 't8', kw: 'event stocks prices boom crash cheaper pricier' },
+  { re: /^goat\W+stock market/i,         g: 't8', kw: 'set price freeze pause volatility swing shares stocks' },
+  { re: /^severity\W+shop sale/i,        g: 't9', kw: 'event discount percent off items' },
+  { re: /^severity\W+bounty/i,           g: 't9', kw: 'event reward catch player hunt' },
+  { re: /^severity\W+crown/i,            g: 't9', kw: 'event badge name effect player' },
+  { re: /^severity\W+theme takeover/i,   g: 't9', kw: 'event reskin halloween christmas holiday colors' },
+  { re: /^severity\W+shadow mute/i,      g: 't9', kw: 'moderation mute hidden messages' },
+  { re: /^severity\W+slow mode/i,        g: 't9', kw: 'moderation chat cooldown freeze room disable messaging' },
+  { re: /^severity\W+signup lock/i,      g: 't9', kw: 'moderation registration new accounts pause' },
+  { re: /^severity\W+ghost mode/i,       g: 't9', kw: 'hide online list invisible' },
+  { re: /^severity\W+scheduled events/i, g: 't9', kw: 'schedule seal rain lucky hour recurring time' },
+  { re: /^severity\W+game spotlight/i,   g: 't9', kw: 'feature homepage game bonus seals playing' },
+  { re: /^severity\W+recent events/i,    g: 't9', kw: 'history log' },
   { re: /^data backup/i,          g: 't6', kw: 'restore download json save database db' },
   { re: /^export full site/i,     g: 't6', kw: 'zip migrate download host database db' }
 ];
@@ -521,7 +527,7 @@ function organizeAdminPanel() {
     ch.items.forEach(el => sec.appendChild(el));
     // The group header already says "Overseer", so drop the repeated prefix.
     const label = sec.querySelector('.field-label');
-    if (label) label.textContent = ch.title.replace(/^(overseer|severity)\W+/i, '');
+    if (label) label.textContent = ch.title.replace(/^(overseer|administrator|goat|severity)\W+/i, '');
     const body = ensureAdminGroup(gid).querySelector('.admin-group-body');
     body.appendChild(sec);
     // keep config order inside the group
@@ -942,9 +948,11 @@ function watchBannerHeight() {
   bannerObserver.observe(el);
   window.addEventListener('resize', syncBannerHeight);
 }
-function showGlobalBanner({ text, type }) {
+function showGlobalBanner({ text, type, locked }) {
   $('banner-text').textContent = text;
   $('global-banner').className = 'global-banner banner-' + (type || 'info');
+  const x = $('global-banner').querySelector('.banner-close');
+  if (x) x.classList.toggle('hidden', !!locked); // the School-safe notice can't be dismissed
   document.body.classList.add('has-banner');
   watchBannerHeight();
   syncBannerHeight();
@@ -968,7 +976,7 @@ async function loadBanner() {
 // over a BroadcastChannel. When that tab closes, another tab takes over. Without those APIs each
 // tab simply opens its own single connection.
 const SiteEvents = (function () {
-  const NAMES = ['banner', 'popup', 'customize', 'incoming-audio', 'chat-notify', 'admin-notify', 'poll-new', 'poll-update', 'maintenance', 'jailed', 'admin-abuse', 'tier7', 'server-update', 'server-invite'];
+  const NAMES = ['banner', 'popup', 'customize', 'incoming-audio', 'chat-notify', 'admin-notify', 'poll-new', 'poll-update', 'maintenance', 'jailed', 'admin-abuse', 'tier7'];
   const SNAPSHOT = ['banner', 'popup', 'customize'];
   const handlers = {}, cache = {};
   let started = false, channel = null, leader = false;
@@ -2445,7 +2453,7 @@ function adminUserStatusLabel(u) {
   return 'active';
 }
 function adminUserSortValue(u, key) {
-  if (key === 'isAdmin') return (u.isTier6 ? 6 : u.isOverseer ? 5 : u.isTier4 ? 4 : u.isTier3 ? 3 : u.isTier1 ? 2 : u.isTier2 ? 1 : 0);
+  if (key === 'isAdmin') return (u.isTier9 ? 9 : u.isTier8 ? 8 : u.isTier7 ? 7 : u.isTier6 ? 6 : u.isOverseer ? 5 : u.isTier4 ? 4 : u.isTier3 ? 3 : u.isTier1 ? 2 : u.isTier2 ? 1 : 0);
   if (key === 'status') return adminUserStatusLabel(u);
   if (key === 'createdAt') return u.createdAt || '';
   return u[key];
@@ -2478,7 +2486,7 @@ function renderAdminUsersTable() {
     const joined = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '\u2014';
     const viewerIsTier4 = !!(CURRENT_USER && CURRENT_USER.isTier4);
     const viewerIsOverseer = !!(CURRENT_USER && CURRENT_USER.isOverseer);
-    const tierLabel = u.isTier7 ? 'Severity' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
+    const tierLabel = u.isTier9 ? 'Severity' : u.isTier8 ? 'Goat' : u.isTier7 ? 'Administrator+' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
 
     const actions = [];
     const btn = (action, label, cls) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-action="${action}" data-user="${escapeAdminAttr(u.username)}">${label}</button>`;
@@ -3628,7 +3636,7 @@ async function refreshAuditLog() {
       <td>${escapeAdminHtml(e.target || '\u2014')}</td>
       <td class="audit-detail">${escapeAdminHtml(e.detail || '')}${e.undone ? ' <em>(undone)</em>' : ''}${e.undoable ? ` <button class="chip-btn" data-undo="${escapeAdminAttr(e.id)}" title="Reverse this action">Undo</button>` : ''}</td>
     </tr>`).join('') : '<tr><td colspan="5">Nothing logged yet.</td></tr>';
-    // Audit Log Undo (Severity): the server only marks an entry undoable if it can still be reversed.
+    // Audit Log Undo (Severity, tier 9): the server only marks an entry undoable if it can still be reversed.
     tbody.querySelectorAll('[data-undo]').forEach(b => b.addEventListener('click', async () => {
       if (!confirm('Reverse this action?')) return;
       b.disabled = true;
