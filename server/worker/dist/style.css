@@ -3276,3 +3276,24 @@ html[data-site-theme="christmas"] .t7-snow-top {
 .tier8-name { color: #0f766e !important; font-weight: 600; }
 :root[data-theme="dark"] .tier8-name { color: #2dd4bf !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tier8-name { color: #2dd4bf !important; } }
+
+/* Admin name glow: every admin tier below Severity gets a soft glow in its own colour.
+   Deliberately plain next to Severity's animated gradient. */
+.tier1-name, .tier3-name, .tier4-name, .overseer-name, .tier6-name, .tier7-name, .tier8-name {
+  text-shadow: 0 0 6px rgba(128, 128, 128, 0.45);
+  text-shadow: 0 0 6px color-mix(in srgb, currentColor 45%, transparent);
+}
+:root[data-theme="dark"] .tier1-name, :root[data-theme="dark"] .tier3-name, :root[data-theme="dark"] .tier4-name,
+:root[data-theme="dark"] .overseer-name, :root[data-theme="dark"] .tier6-name, :root[data-theme="dark"] .tier7-name,
+:root[data-theme="dark"] .tier8-name {
+  text-shadow: 0 0 9px rgba(128, 128, 128, 0.6);
+  text-shadow: 0 0 9px color-mix(in srgb, currentColor 65%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .tier1-name, :root:not([data-theme="light"]) .tier3-name, :root:not([data-theme="light"]) .tier4-name,
+  :root:not([data-theme="light"]) .overseer-name, :root:not([data-theme="light"]) .tier6-name, :root:not([data-theme="light"]) .tier7-name,
+  :root:not([data-theme="light"]) .tier8-name {
+    text-shadow: 0 0 9px rgba(128, 128, 128, 0.6);
+    text-shadow: 0 0 9px color-mix(in srgb, currentColor 65%, transparent);
+  }
+}
