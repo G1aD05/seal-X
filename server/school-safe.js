@@ -129,7 +129,7 @@ function cleanCustomWord(raw) {
 }
 
 function mount(app, deps) {
-  const { readDB, writeDB, requireTier7, audit } = deps;
+  const { readDB, writeDB, requireTier7, audit, onToggle } = deps;
 
   const view = db => {
     const s = ensure(db);
@@ -152,6 +152,7 @@ function mount(app, deps) {
       s.enabled = enabled; s.changedBy = req.session.user; s.changedAt = Date.now();
       audit(db, req.session.user, enabled ? 'school-safe-on' : 'school-safe-off', 'site', '');
       writeDB(db);
+      if (typeof onToggle === 'function') onToggle(enabled); // lets the site banner appear/disappear live
     }
     res.json(view(db));
   });

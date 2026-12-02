@@ -948,9 +948,11 @@ function watchBannerHeight() {
   bannerObserver.observe(el);
   window.addEventListener('resize', syncBannerHeight);
 }
-function showGlobalBanner({ text, type }) {
+function showGlobalBanner({ text, type, locked }) {
   $('banner-text').textContent = text;
   $('global-banner').className = 'global-banner banner-' + (type || 'info');
+  const x = $('global-banner').querySelector('.banner-close');
+  if (x) x.classList.toggle('hidden', !!locked); // the School-safe notice can't be dismissed
   document.body.classList.add('has-banner');
   watchBannerHeight();
   syncBannerHeight();

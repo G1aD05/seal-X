@@ -1534,8 +1534,16 @@ app.use((req, res, next) => {
 // publishes/clears the banner we push the new value down each of
 // these instead of making clients poll or refresh.
 const bannerClients = new Set();
-function broadcastBanner(banner) {
-  const payload = `data: ${JSON.stringify(banner)}\n\n`;
+// What visitors actually see: the admin banner, with a notice in front of it while School-safe mode is on.
+// The notice can't be dismissed (locked), so it stays on screen as long as the mode does.
+function effectiveBanner(db) {
+  const own = db.banner || { active: false, text: '', type: 'info' };
+  if (!schoolSafe.isOn(db)) return own;
+  const notice = 'School-safe mode is on: the site is temporarily locked down for school use. Some words are blocked in chat and usernames.';
+  return { active: true, type: 'warning', locked: true, text: own.active && own.text ? notice + ' \u2014 ' + own.text : notice };
+}
+function broadcastBanner() {
+  const payload = `data: ${JSON.stringify(effectiveBanner(readDB()))}\n\n`;
   for (const res of bannerClients) res.write(payload);
 }
 
@@ -1860,7 +1868,7 @@ app.get('/api/session', (req, res) => {
 
 // ── global banner ─────────────────────────────────────────────
 app.get('/api/banner', (req, res) => {
-  res.json(readDB().banner);
+  res.json(effectiveBanner(readDB()));
 });
 
 app.get('/api/whitelist', (req, res) => {
@@ -1894,7 +1902,7 @@ app.get('/api/banner/stream', (req, res) => {
     'Cache-Control': 'no-cache',
     'Connection': 'keep-alive'
   });
-  res.write(`data: ${JSON.stringify(readDB().banner)}\n\n`);
+  res.write(`data: ${JSON.stringify(effectiveBanner(readDB()))}\n\n`);
 
   bannerClients.add(res);
   const keepAlive = setInterval(() => res.write(': ping\n\n'), 25000);
@@ -2836,7 +2844,7 @@ app.get('/api/events', (req, res) => {
   const db = readDB();
   const named = name => ({ write: chunk => res.write(String(chunk).replace(/^data:/, 'event: ' + name + '\ndata:')) });
   const banner = named('banner'), popup = named('popup'), customize = named('customize');
-  banner.write(`data: ${JSON.stringify(db.banner)}\n\n`);
+  banner.write(`data: ${JSON.stringify(effectiveBanner(db))}\n\n`);
   popup.write(`data: ${JSON.stringify(db.popup)}\n\n`);
   customize.write(`data: ${JSON.stringify(db.customize)}\n\n`);
   bannerClients.add(banner); popupClients.add(popup); customizeClients.add(customize);
@@ -3471,7 +3479,7 @@ tier7Hub = tier7.mount(app, {
   configuredFrontmen: () => CACHED_TIER6 || [],
   isReady: () => !!CACHED_DB
 });
-schoolSafe.mount(app, { readDB, writeDB, requireTier7, audit });
+schoolSafe.mount(app, { readDB, writeDB, requireTier7, audit, onToggle: () => broadcastBanner() });
 
 // Take Seals away from an account (the counterpart of /api/admin/give-seals).
 // The balance never goes below 0; the amount actually removed is what's logged.
