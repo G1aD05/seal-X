@@ -297,6 +297,13 @@
           row(inp('fm-user', 'Username'), num('fm-hours', 'Hours (temporary)', 24)) +
           row(btn('fm-grant', 'Grant Frontman'), btn('fm-temp', 'Grant for hours', true)) +
           '<div id="t7-fm-list" class="granted-user-list"></div>', 'Administrator+ — ') +
+        sec('School-safe', 'Locks the site down for school use. While it is on, chat messages (and edits) with a blocked word are refused and new accounts can’t be made with a blocked word in the username. A built-in word list is always used; add your own words below.',
+          '<label class="overseer-check"><input type="checkbox" id="t7-ss-on"> School-safe mode is on</label>' +
+          '<div id="t7-ss-status" class="modal-subtitle"></div>' +
+          row(inp('ss-word', 'Add a blocked word or phrase'), btn('ss-add', 'Add word')) +
+          '<div id="t7-ss-list" class="granted-user-list"></div>' +
+          '<label class="field-label" style="margin-top:10px;">Existing usernames with a blocked word</label>' +
+          '<div id="t7-ss-flagged" class="granted-user-list"></div>', 'Administrator+ — ') +
         (!isGoat() ? '' :
         sec('Market Crash / Boom', 'Scales every stock price for a while. It is applied to what players see and trade at; the underlying prices keep moving as usual.',
           row(sel('mk-kind', [['crash', 'Market Crash (cheaper)'], ['boom', 'Market Boom (pricier)']]), num('mk-percent', 'Percent', 30), num('mk-minutes', 'Minutes', 15)) +
@@ -351,6 +358,11 @@
     function bind() {
       wire('fm-grant', function () { return req('/api/tier7/frontmen', 'POST', { username: val('fm-user') }); }, 'Frontman granted.');
       wire('fm-temp', function () { return req('/api/tier7/frontmen/temp', 'POST', { username: val('fm-user'), hours: val('fm-hours') }); }, 'Temporary Frontman granted.');
+      $('t7-ss-on').addEventListener('change', function (e) {
+        var box = e.target;
+        req('/api/tier7/school-safe', 'POST', { enabled: box.checked }).then(refresh).catch(function (err) { box.checked = !box.checked; alert(err.message); });
+      });
+      wire('ss-add', function () { var w = val('ss-word'); return req('/api/tier7/school-safe/words', 'POST', { word: w }).then(function (r) { $('t7-ss-word').value = ''; return r; }); }, 'Word added.');
       if (isGoat()) {
         wire('mk-go', function () { return req('/api/tier7/market-event', 'POST', { kind: val('mk-kind'), percent: val('mk-percent'), minutes: val('mk-minutes') }); }, 'Market event started.');
         wire('mk-stop', function () { return req('/api/tier7/market-event', 'DELETE'); }, 'Ended.');
@@ -435,8 +447,8 @@
     function status(id, text) { var el = $(id); if (el) el.textContent = text; }
 
     function refresh() {
-      return Promise.all([isFull() ? req('/api/tier7/state') : Promise.resolve(null), req('/api/tier7/frontmen'), isGoat() ? req('/api/goat/market') : Promise.resolve(null)]).then(function (r) {
-        STATE = r[0]; var fm = r[1]; var gm = r[2];
+      return Promise.all([isFull() ? req('/api/tier7/state') : Promise.resolve(null), req('/api/tier7/frontmen'), isGoat() ? req('/api/goat/market') : Promise.resolve(null), req('/api/tier7/school-safe')]).then(function (r) {
+        STATE = r[0]; var fm = r[1]; var gm = r[2]; var ss = r[3];
         var now = Date.now();
         var ef = STATE && STATE.effects;
         if (isFull() && !ef) return;
@@ -448,6 +460,11 @@
         (fm.configured || []).filter(function (u) { return !granted.has(u.toLowerCase()); }).forEach(function (u) { rows.push(userRow(u, 'owner', '')); });
         setList('t7-fm-list', rows, 'Nobody has been granted Frontman here.');
         act('[data-fm-revoke]', function (b) { return req('/api/tier7/frontmen/' + encodeURIComponent(b.dataset.fmRevoke), 'DELETE'); });
+        $('t7-ss-on').checked = !!ss.enabled;
+        status('t7-ss-status', ss.enabled ? 'On' + (ss.changedBy ? ' — switched on by ' + ss.changedBy : '') + '. ' + ss.defaultWords + ' built-in words + your ' + ss.words.length + '.' : 'Off. Nothing is being filtered.');
+        setList('t7-ss-list', ss.words.map(function (w) { return userRow(w, 'custom', '<button class="chip-btn" data-ss-remove="' + esc(w) + '">Remove</button>'); }), 'No custom words yet.');
+        setList('t7-ss-flagged', (ss.flaggedUsers || []).map(function (u) { return userRow(u, '', ''); }), ss.enabled ? 'None.' : 'Shown while School-safe mode is on.');
+        act('[data-ss-remove]', function (b) { return req('/api/tier7/school-safe/words/' + encodeURIComponent(b.dataset.ssRemove), 'DELETE'); });
         if (gm) {
           fillSelect('gm-symbol', gm.stocks.map(function (x) { return [x.symbol, x.symbol + ' — ' + x.name]; }), true);
           setList('t7-gm-list', gm.stocks.map(function (x) { return userRow(x.symbol + ' — ' + x.name, x.price + ' Seals · swing ' + x.volatilityPercent + '%', ''); }), 'No stocks.');

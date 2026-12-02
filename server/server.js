@@ -25,6 +25,7 @@ const os = require('os');
 const market = require('./market');
 const adminAbuse = require('./admin-abuse');
 const tier7 = require('./tier7');
+const schoolSafe = require('./school-safe');
 let tier7Hub = null; // set when the Severity routes are mounted (see below)
 const mountWorlds = require('./worlds');
 const { attachScreenLink } = require('./screenlink-server');
@@ -1737,6 +1738,10 @@ app.post('/api/register', (req, res) => {
   // Signup Lock (Severity): new accounts are paused. Staff names set by the site owner still get in.
   const signupLocked = tier7.signupLockError(db, Date.now());
   if (signupLocked && !isTier3(username) && !isTier9(username)) return res.status(403).json({ error: signupLocked, signupLocked: true });
+  // School-safe mode (Administrator+): no blocked words in new usernames. Staff names set by the site owner are exempt.
+  if (schoolSafe.nameBlocked(db, username) && !isTier3(username) && !isTier7(username)) {
+    return res.status(400).json({ error: schoolSafe.NAME_ERROR, schoolSafe: true });
+  }
   if (db.users[key]) return res.status(409).json({ error: 'Username already taken.' });
   const dev = requestDevice(req);
   const devBan = deviceBanFor(db, dev, username); // staff names are exempt, like at login
@@ -2261,6 +2266,7 @@ app.post('/api/chat/messages', requireLogin, (req, res) => {
   if (isMuted(record)) {
     return res.status(403).json({ error: record.muteReason ? `You're muted: ${record.muteReason}` : "You're muted." });
   }
+  if (schoolSafe.textBlocked(db, text)) return res.status(400).json({ error: schoolSafe.CHAT_ERROR, schoolSafe: true });
 
   const denied = chatRoomAccessError(db, roomId, req.session.user);
   if (denied) return res.status(denied.status).json({ error: denied.error });
@@ -2451,6 +2457,7 @@ app.put('/api/chat/messages/:id', requireLogin, (req, res) => {
   if (text.length > CHAT_MAX_LENGTH) return res.status(400).json({ error: `Messages are limited to ${CHAT_MAX_LENGTH} characters.` });
   const record = db.users[req.session.user.toLowerCase()];
   if (!record || isMuted(record)) return res.status(403).json({ error: "You're muted." });
+  if (schoolSafe.textBlocked(db, text)) return res.status(400).json({ error: schoolSafe.CHAT_ERROR, schoolSafe: true });
   const denied = chatRoomAccessError(db, msg.roomId, req.session.user);
   if (denied) return res.status(denied.status).json({ error: denied.error });
   msg.text = text;
@@ -3464,6 +3471,7 @@ tier7Hub = tier7.mount(app, {
   configuredFrontmen: () => CACHED_TIER6 || [],
   isReady: () => !!CACHED_DB
 });
+schoolSafe.mount(app, { readDB, writeDB, requireTier7, audit });
 
 // Take Seals away from an account (the counterpart of /api/admin/give-seals).
 // The balance never goes below 0; the amount actually removed is what's logged.

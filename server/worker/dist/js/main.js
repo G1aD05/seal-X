@@ -360,7 +360,7 @@ const ADMIN_GROUPS = [
   { id: 't4', name: 'Tier 4',   sub: 'Senior admin',              color: '#c77dff', access: u => !!u.isTier4 },
   { id: 'ov', name: 'Overseer', sub: 'Site-wide controls',        color: '#ffd166', access: u => !!u.isOverseer },
   { id: 't6', name: 'Frontman', sub: 'Owner controls',            color: '#22c55e', access: u => !!u.isTier6 },
-  { id: 't7', name: 'Administrator+', sub: 'Frontman roles',         color: '#ff9f43', access: u => !!u.isTier7 },
+  { id: 't7', name: 'Administrator+', sub: 'Frontman roles & School-safe',         color: '#ff9f43', access: u => !!u.isTier7 },
   { id: 't8', name: 'Goat', sub: 'Stock market',                   color: '#2dd4bf', access: u => !!u.isTier8 },
   { id: 't9', name: 'Severity', sub: 'Events, moderation & more', color: '#ff6b9d', access: u => !!u.isTier9 }
 ];
@@ -388,6 +388,7 @@ const ADMIN_SECTIONS = [
   { re: /^frontman\W+overseers/i,   g: 't6', kw: 'grant revoke admin promote owner' },
   { re: /^frontman\W+chat monitor/i, g: 't6', kw: 'messages dm read view rooms conversations' },
   { re: /^administrator\W+frontman access/i, g: 't7', kw: 'grant revoke temporary frontman expire hours promote' },
+  { re: /^administrator\W+school-safe/i,      g: 't7', kw: 'school safe filter profanity swear words block chat usernames lockdown' },
   { re: /^severity\W+treasure chest/i,   g: 't9', kw: 'event chest click first seals win drop' },
   { re: /^severity\W+trivia/i,           g: 't9', kw: 'event question answer chat first correct win quiz' },
   { re: /^goat\W+market crash/i,         g: 't8', kw: 'event stocks prices boom crash cheaper pricier' },
