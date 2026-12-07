@@ -684,7 +684,7 @@ function mount(app, deps) {
 
   /* ---- 1. roles: grant, revoke and temporary Frontman ---- */
   // Same shape as the Overseer grant routes ({ granted, configured }), plus the temporary list.
-  const roleName = u => (isTier9(u) ? 'Severity' : isTier8(u) ? 'Goat' : 'Administrator+');
+  const roleName = u => (isTier9(u) ? 'Severity' : isTier8(u) ? 'Goat' : deps.isLordVerity && deps.isLordVerity(u) ? 'Lord Verity' : 'Administrator+');
   const frontmenPayload = (db, now) => ({
     granted: db.frontmanAdmins || [],
     configured: configuredFrontmen() || [],
