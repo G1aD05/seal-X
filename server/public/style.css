@@ -3066,3 +3066,32 @@ html[data-site-theme="neon"] { --bg:#05060f; --bg-2:#0a0c1c; --bg-3:#10132b; --b
   to   { filter: drop-shadow(0 0 4px var(--t7-glow-a)) drop-shadow(0 0 12px var(--t7-glow-b)); }
 }
 @media (prefers-reduced-motion: reduce) { .tier7-name { animation: none; } }
+
+/* ── Lord Verity: popups and Verity spawned on a player's screen (see js/tier7.js) ── */
+.lv-popup-overlay {
+  position: fixed; inset: 0; z-index: 10050;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.55); padding: 16px;
+}
+.lv-popup {
+  max-width: 420px; width: 100%; padding: 22px 22px 18px; border-radius: 14px;
+  background: var(--panel, #1c1c26); color: var(--text, #f2f2f7);
+  border: 1px solid #a78bfa; box-shadow: 0 12px 48px rgba(167, 139, 250, 0.35);
+  animation: lv-pop 0.18s ease-out;
+}
+.lv-popup-title { font-weight: 700; font-size: 1.15rem; margin-bottom: 8px; color: #a78bfa; }
+.lv-popup-text { white-space: pre-wrap; word-break: break-word; margin-bottom: 10px; }
+.lv-popup-by { font-size: 0.8rem; opacity: 0.65; margin-bottom: 12px; }
+.lv-verity {
+  position: fixed; z-index: 10040; cursor: pointer; user-select: none;
+  padding: 14px 22px; border-radius: 16px; text-align: center;
+  background: linear-gradient(135deg, #a78bfa, #60a5fa); color: #fff;
+  box-shadow: 0 10px 40px rgba(167, 139, 250, 0.55);
+  animation: lv-pop 0.25s ease-out, lv-float 3s ease-in-out infinite alternate;
+}
+.lv-verity-still { animation: none; }
+.lv-verity-name { display: block; font-weight: 800; font-size: 2rem; letter-spacing: 0.18em; }
+.lv-verity-sub { display: block; font-size: 0.75rem; opacity: 0.85; }
+@keyframes lv-pop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes lv-float { from { transform: translateY(0); } to { transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .lv-popup, .lv-verity { animation: none; } }

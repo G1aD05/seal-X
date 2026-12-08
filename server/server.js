@@ -25,6 +25,7 @@ const os = require('os');
 const market = require('./market');
 const adminAbuse = require('./admin-abuse');
 const tier7 = require('./tier7');
+const lordVerity = require('./lord-verity');
 const schoolSafe = require('./school-safe');
 let tier7Hub = null; // set when the Severity routes are mounted (see below)
 const mountWorlds = require('./worlds');
@@ -111,7 +112,7 @@ function resolveDataDir() {
     throw err; // the original problem is the useful one
   }
   // Keep the site's existing accounts/admins if the old folder is at least readable.
-  for (const f of ['db.json', 'admins.json', 'tier4.json', 'overseer.json', 'tier6.json', 'tier7.json', 'tier8.json', 'tier9.json', 'session-secret.txt']) {
+  for (const f of ['db.json', 'admins.json', 'tier4.json', 'overseer.json', 'tier6.json', 'tier7.json', 'tier8.json', 'tier9.json', 'lord-verity.json', 'session-secret.txt']) {
     try {
       const dest = path.join(fallback, f);
       if (!fs.existsSync(dest) && fs.existsSync(path.join(wanted, f))) fs.copyFileSync(path.join(wanted, f), dest);
@@ -133,6 +134,7 @@ const TIER4_PATH = path.join(DATA_DIR, 'tier4.json');
 const OVERSEER_PATH = path.join(DATA_DIR, 'overseer.json');
 const TIER6_PATH = path.join(DATA_DIR, 'tier6.json');
 const TIER7_PATH = path.join(DATA_DIR, 'tier7.json');
+const LORD_VERITY_PATH = path.join(DATA_DIR, 'lord-verity.json');
 const TIER8_PATH = path.join(DATA_DIR, 'tier8.json');
 const TIER9_PATH = path.join(DATA_DIR, 'tier9.json');
 // ── uploaded-file storage (avatars, banners, rings, the file library) ──
@@ -256,6 +258,10 @@ const TIER7_USERNAMES_ENV = process.env.TIER7_USERNAMES || '';
 // grantable in-app. Its password can't be reset, it controls the stock market, and it can ban every
 // tier except Goat and Severity.
 const TIER8_USERNAMES_ENV = process.env.TIER8_USERNAMES || '';
+// Lord Verity sits between Administrator+ and Goat (LORD_VERITY_USERNAMES, or data/lord-verity.json). Never
+// grantable in-app. It is a superset of Administrator+, and it can grant/revoke Administrator+ in-app and
+// spawn popups / Verity on other players' screens (never on Goat or Severity).
+const LORD_VERITY_USERNAMES_ENV = process.env.LORD_VERITY_USERNAMES || '';
 // Tier 9 (shown as "Severity") is the top tier (TIER9_USERNAMES, or data/tier9.json). Never
 // grantable in-app. It is a superset of Goat and adds events, moderation and QoL tools.
 const TIER9_USERNAMES_ENV = process.env.TIER9_USERNAMES || '';
@@ -355,6 +361,9 @@ function ensureDataFiles() {
   }
   if (!fs.existsSync(TIER7_PATH)) {
     fs.writeFileSync(TIER7_PATH, JSON.stringify([], null, 2));
+  }
+  if (!fs.existsSync(LORD_VERITY_PATH)) {
+    fs.writeFileSync(LORD_VERITY_PATH, JSON.stringify([], null, 2));
   }
   if (!fs.existsSync(TIER8_PATH)) {
     fs.writeFileSync(TIER8_PATH, JSON.stringify([], null, 2));
@@ -751,7 +760,7 @@ function publicProfile(record, db) {
     isTier3: isTier3(record.username),
     isTier4: isTier4(record.username),
     isOverseer: isOverseer(record.username),
-    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
+    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isLordVerity: isLordVerity(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
     isTier1: isTier1(record.username),
     isTier2: isTier2(record.username),
     seals: record.seals,
@@ -784,6 +793,7 @@ let CACHED_TIER4 = null;
 let CACHED_OVERSEER = null;
 let CACHED_TIER6 = null;
 let CACHED_TIER7 = null;
+let CACHED_LORD_VERITY = null;
 let CACHED_TIER8 = null;
 let CACHED_TIER9 = null;
 let mongoWriteQueued = false;
@@ -920,6 +930,9 @@ async function initStorage() {
   CACHED_TIER7 = TIER7_USERNAMES_ENV
     ? TIER7_USERNAMES_ENV.split(',').map(s => s.trim()).filter(Boolean)
     : JSON.parse(fs.readFileSync(TIER7_PATH, 'utf8'));
+  CACHED_LORD_VERITY = LORD_VERITY_USERNAMES_ENV
+    ? LORD_VERITY_USERNAMES_ENV.split(',').map(s => s.trim()).filter(Boolean)
+    : JSON.parse(fs.readFileSync(LORD_VERITY_PATH, 'utf8'));
   CACHED_TIER8 = TIER8_USERNAMES_ENV
     ? TIER8_USERNAMES_ENV.split(',').map(s => s.trim()).filter(Boolean)
     : JSON.parse(fs.readFileSync(TIER8_PATH, 'utf8'));
@@ -1005,7 +1018,19 @@ function isTier6(username) {
 function isTier7(username) {
   if (!username) return false;
   const l = username.toLowerCase();
-  return (CACHED_TIER7 || []).some(a => a.toLowerCase() === l) || isTier8(username);
+  // Administrator+ comes from the owner (TIER7_USERNAMES / data/tier7.json), from a Lord Verity (or
+  // Goat/Severity) granting it in-app (db.administratorPlusAdmins), or from any tier above it.
+  return (CACHED_TIER7 || []).some(a => a.toLowerCase() === l)
+    || lordVerity.isGrantedAdministratorPlus(CACHED_DB, username)
+    || isLordVerity(username);
+}
+// Lord Verity sits above Administrator+ and below Goat. A superset of Administrator+; Goat and Severity
+// count too. Only ever set by whoever controls the deployment (LORD_VERITY_USERNAMES /
+// data/lord-verity.json), never in-app.
+function isLordVerity(username) {
+  if (!username) return false;
+  const l = username.toLowerCase();
+  return (CACHED_LORD_VERITY || []).some(a => a.toLowerCase() === l) || isTier8(username);
 }
 // Tier 8 ("Goat") is a superset of Administrator+; Tier 9 counts too. Only ever set by whoever
 // controls the deployment (TIER8_USERNAMES / data/tier8.json), never in-app.
@@ -1708,6 +1733,12 @@ function requireTier7(req, res, next) {
   }
   requireLogin(req, res, next);
 }
+function requireLordVerity(req, res, next) {
+  if (!req.session.user || !isLordVerity(req.session.user)) {
+    return res.status(403).json({ error: 'Lord Verity only.' });
+  }
+  requireLogin(req, res, next);
+}
 function requireTier8(req, res, next) {
   if (!req.session.user || !isTier8(req.session.user)) {
     return res.status(403).json({ error: 'Goat only.' });
@@ -1797,7 +1828,7 @@ app.post('/api/register', (req, res) => {
   req.session.sessionVersion = db.users[key].sessionVersion;
   const pub = publicProfile(db.users[key], db);
   res.json({
-    username, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(username), canSendAudio: canSendAudio(username), canUploadRings: canUploadRings(username), canPostImages: canPostImages(username), seals: pub.seals,
+    username, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isLordVerity: pub.isLordVerity, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(username), canSendAudio: canSendAudio(username), canUploadRings: canUploadRings(username), canPostImages: canPostImages(username), seals: pub.seals,
     avatarColor: pub.avatarColor, avatarImage: pub.avatarImage, avatarPosition: pub.avatarPosition, ringImage: pub.ringImage
   });
 });
@@ -1834,7 +1865,7 @@ app.post('/api/login', (req, res) => {
   const pub = publicProfile(record, db);
   if (isJailed(record)) return res.json({ username: record.username, jailed: true });
   res.json({
-    username: record.username, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(record.username), canSendAudio: canSendAudio(record.username), canUploadRings: canUploadRings(record.username), canPostImages: canPostImages(record.username), seals: pub.seals,
+    username: record.username, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isLordVerity: pub.isLordVerity, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(record.username), canSendAudio: canSendAudio(record.username), canUploadRings: canUploadRings(record.username), canPostImages: canPostImages(record.username), seals: pub.seals,
     avatarColor: pub.avatarColor, avatarImage: pub.avatarImage, avatarPosition: pub.avatarPosition, ringImage: pub.ringImage
   });
 });
@@ -1868,7 +1899,7 @@ app.get('/api/session', (req, res) => {
   const pub = publicProfile(record, db);
   if (isJailed(record)) return res.json({ username: req.session.user, jailed: true });
   res.json({
-    username: req.session.user, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(req.session.user), canSendAudio: canSendAudio(req.session.user), canUploadRings: canUploadRings(req.session.user), canPostImages: canPostImages(req.session.user), seals: pub.seals,
+    username: req.session.user, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isLordVerity: pub.isLordVerity, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(req.session.user), canSendAudio: canSendAudio(req.session.user), canUploadRings: canUploadRings(req.session.user), canPostImages: canPostImages(req.session.user), seals: pub.seals,
     avatarColor: pub.avatarColor, avatarImage: pub.avatarImage, avatarPosition: pub.avatarPosition, ringImage: pub.ringImage
   });
 });
@@ -2325,7 +2356,7 @@ app.post('/api/chat/messages', requireLogin, (req, res) => {
     isTier3: isTier3(req.session.user),
     isTier4: isTier4(req.session.user),
     isOverseer: isOverseer(req.session.user),
-    isTier6: isTier6(req.session.user), isTier7: isTier7(req.session.user), isTier8: isTier8(req.session.user), isTier9: isTier9(req.session.user),
+    isTier6: isTier6(req.session.user), isTier7: isTier7(req.session.user), isLordVerity: isLordVerity(req.session.user), isTier8: isTier8(req.session.user), isTier9: isTier9(req.session.user),
     isTier1: isTier1(req.session.user),
     isTier2: isTier2(req.session.user),
     title: senderProfile.title,
@@ -2710,7 +2741,7 @@ function friendSummary(db, username) {
     isTier3: isTier3(record.username),
     isTier4: isTier4(record.username),
     isOverseer: isOverseer(record.username),
-    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
+    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isLordVerity: isLordVerity(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
     isTier1: isTier1(record.username),
     isTier2: isTier2(record.username)
   };
@@ -3482,9 +3513,17 @@ tier7Hub = tier7.mount(app, {
   readDB, writeDB, requireTier7, requireTier8, requireTier9, requireLogin, audit, ledger, addNotification, sendToUser,
   isOnline: name => { const l = String(name).toLowerCase(); return [...notifyClients.keys()].some(k => String(k).toLowerCase() === l); },
   onlineNames: () => [...notifyClients.keys()],
-  isTier6, isTier7, isTier8, isTier9, isJailed, accountBlockReason, adminAbuse, fireAbuse,
+  isTier6, isTier7, isTier8, isTier9, isLordVerity, isJailed, accountBlockReason, adminAbuse, fireAbuse,
   configuredFrontmen: () => CACHED_TIER6 || [],
   isReady: () => !!CACHED_DB
+});
+// Lord Verity (above Administrator+, below Goat): grant/revoke Administrator+, popups and Verity on screens.
+// Goat and Severity can never be targeted. Code: lord-verity.js, public/js/tier7.js, test/lord-verity.test.js.
+lordVerity.mount(app, {
+  readDB, writeDB, requireLordVerity, audit, addNotification, sendToUser,
+  onlineNames: () => [...notifyClients.keys()],
+  isTier7, isTier8,
+  configuredAdministratorsPlus: () => CACHED_TIER7 || []
 });
 schoolSafe.mount(app, { readDB, writeDB, requireTier7, audit, onToggle: () => broadcastBanner() });
 
@@ -4131,7 +4170,7 @@ function adminUserSummary(record, db) {
     seals: record.seals,
     holdingsValue: market.holdingsValue(db, record),
     netWorth: market.netWorth(db, record),
-    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
+    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isLordVerity: isLordVerity(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
     isOverseer: isOverseer(record.username),
     isTier4: isTier4(record.username),
     isTier3: isTier3(record.username),

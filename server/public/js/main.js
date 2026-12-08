@@ -358,7 +358,8 @@ const ADMIN_GROUPS = [
   { id: 't4', name: 'Tier 4',   sub: 'Senior admin',              color: '#c77dff', access: u => !!u.isTier4 },
   { id: 'ov', name: 'Overseer', sub: 'Site-wide controls',        color: '#ffd166', access: u => !!u.isOverseer },
   { id: 't6', name: 'Frontman', sub: 'Owner controls',            color: '#22c55e', access: u => !!u.isTier6 },
-  { id: 't7', name: 'Severity', sub: 'Events, moderation & roles', color: '#ff6b9d', access: u => !!u.isTier7 }
+  { id: 't7', name: 'Severity', sub: 'Events, moderation & roles', color: '#ff6b9d', access: u => !!u.isTier7 },
+  { id: 'lv', name: 'Lord Verity', sub: 'Administrator+, popups & Verity', color: '#a78bfa', access: u => !!u.isLordVerity }
 ];
 // Order here = order inside each group. `kw` are extra search words.
 const ADMIN_SECTIONS = [
@@ -398,6 +399,9 @@ const ADMIN_SECTIONS = [
   { re: /^severity\W+scheduled events/i, g: 't7', kw: 'schedule seal rain lucky hour recurring time' },
   { re: /^severity\W+game spotlight/i,   g: 't7', kw: 'feature homepage game bonus seals playing' },
   { re: /^severity\W+recent events/i,    g: 't7', kw: 'history log' },
+  { re: /^lord verity\W+administrator\+/i, g: 'lv', kw: 'grant revoke give administrator plus admin promote role' },
+  { re: /^lord verity\W+popups/i,           g: 'lv', kw: 'popup message screen show spawn everyone online' },
+  { re: /^lord verity\W+verity/i,           g: 'lv', kw: 'spawn screen overlay show everyone online' },
   { re: /^data backup/i,          g: 't6', kw: 'restore download json save database db' },
   { re: /^export full site/i,     g: 't6', kw: 'zip migrate download host database db' }
 ];
@@ -603,6 +607,7 @@ function openAdmin() {
     if (CURRENT_USER.isOverseer) setupOverseerTools();
     if (CURRENT_USER.isTier6) setupFrontmanTools();
     if (CURRENT_USER.isTier7 && window.Tier7Admin) Tier7Admin.setup();
+    if (CURRENT_USER.isLordVerity && window.LordVerityAdmin) LordVerityAdmin.setup();
   }
   organizeAdminPanel();
   $('admin-overlay').classList.remove('hidden');
@@ -968,7 +973,7 @@ async function loadBanner() {
 // over a BroadcastChannel. When that tab closes, another tab takes over. Without those APIs each
 // tab simply opens its own single connection.
 const SiteEvents = (function () {
-  const NAMES = ['banner', 'popup', 'customize', 'incoming-audio', 'chat-notify', 'admin-notify', 'poll-new', 'poll-update', 'maintenance', 'jailed', 'admin-abuse', 'tier7'];
+  const NAMES = ['banner', 'popup', 'customize', 'incoming-audio', 'chat-notify', 'admin-notify', 'poll-new', 'poll-update', 'maintenance', 'jailed', 'admin-abuse', 'tier7', 'lord-verity'];
   const SNAPSHOT = ['banner', 'popup', 'customize'];
   const handlers = {}, cache = {};
   let started = false, channel = null, leader = false;
