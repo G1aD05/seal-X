@@ -306,6 +306,20 @@ const API = {
   revokeFrontmanOverseer(username) { return this._req(`/api/frontman/overseers/${encodeURIComponent(username)}`, { method: 'DELETE' }); },
   getFrontmanChatRooms() { return this._req('/api/frontman/chat/rooms'); },
   getFrontmanChatMessages(room) { return this._req(`/api/frontman/chat/messages?room=${encodeURIComponent(room)}`); },
+
+  // ── Administrator+ (Tier 7): grant/revoke the Tsundere badge ───────
+  getTier7Tsundere() { return this._req('/api/tier7/tsundere'); },
+  grantTier7Tsundere(username) { return this._req('/api/tier7/tsundere', { method: 'POST', body: JSON.stringify({ username }) }); },
+  revokeTier7Tsundere(username) { return this._req(`/api/tier7/tsundere/${encodeURIComponent(username)}`, { method: 'DELETE' }); },
+
+  // ── Tsundere: gift, baka, banner, grant/revoke Goat, self reset-code ──
+  tsundereGift(username, amount, message) { return this._req('/api/tsundere/gift', { method: 'POST', body: JSON.stringify({ username, amount, message }) }); },
+  tsundereBaka(username) { return this._req('/api/tsundere/baka', { method: 'POST', body: JSON.stringify({ username }) }); },
+  tsundereBanner(text) { return this._req('/api/tsundere/banner', { method: 'POST', body: JSON.stringify({ text }) }); },
+  getTsundereGoat() { return this._req('/api/tsundere/goat'); },
+  grantTsundereGoat(username) { return this._req('/api/tsundere/goat', { method: 'POST', body: JSON.stringify({ username }) }); },
+  revokeTsundereGoat(username) { return this._req(`/api/tsundere/goat/${encodeURIComponent(username)}`, { method: 'DELETE' }); },
+  setTsundereResetCode(code) { return this._req('/api/tsundere/reset-code', { method: 'POST', body: JSON.stringify({ code }) }); },
   // Admin abuse events (Seal Rain, Jackpot, Lucky Hour, Shout). Fire/stop are Tier 6 only; the boost status is for everyone.
   getAdminAbuse() { return this._req('/api/frontman/admin-abuse'); },
   fireAdminAbuse(event) { return this._req('/api/frontman/admin-abuse', { method: 'POST', body: JSON.stringify(event) }); },

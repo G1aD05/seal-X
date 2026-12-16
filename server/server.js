@@ -26,6 +26,7 @@ const market = require('./market');
 const adminAbuse = require('./admin-abuse');
 const tier7 = require('./tier7');
 const goatPowers = require('./goat-powers');
+const tsundereMod = require('./tsundere');
 const schoolSafe = require('./school-safe');
 let tier7Hub = null; // set when the Severity routes are mounted (see below)
 const mountWorlds = require('./worlds');
@@ -752,7 +753,7 @@ function publicProfile(record, db) {
     isTier3: isTier3(record.username),
     isTier4: isTier4(record.username),
     isOverseer: isOverseer(record.username),
-    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
+    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isTsundere: isTsundere(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
     isTier1: isTier1(record.username),
     isTier2: isTier2(record.username),
     seals: record.seals,
@@ -1013,7 +1014,10 @@ function isTier7(username) {
 function isTier8(username) {
   if (!username) return false;
   const l = username.toLowerCase();
-  return (CACHED_TIER8 || []).some(a => a.toLowerCase() === l) || isTier9(username);
+  if ((CACHED_TIER8 || []).some(a => a.toLowerCase() === l) || isTier9(username)) return true;
+  // Goat can also be granted in-app by a Tsundere (db.goatAdmins).
+  const db = CACHED_DB;
+  return !!db && (db.goatAdmins || []).some(u => u.toLowerCase() === l);
 }
 // Tier 9 ("Severity") is the top tier and a superset of Goat. Only ever set by whoever
 // controls the deployment (TIER9_USERNAMES / data/tier9.json), never in-app.
@@ -1027,6 +1031,9 @@ function isTier9(username) {
 // still hold between Severity accounts.
 function severityOver(actor, target) {
   return isTier9(actor) && !isTier9(target);
+}
+function isTsundere(username) {
+  return tsundereMod.isTsundere(CACHED_DB, username);
 }
 function isTier4(username) {
   if (!username) return false;
@@ -1803,7 +1810,7 @@ app.post('/api/register', (req, res) => {
   req.session.sessionVersion = db.users[key].sessionVersion;
   const pub = publicProfile(db.users[key], db);
   res.json({
-    username, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(username), canSendAudio: canSendAudio(username), canUploadRings: canUploadRings(username), canPostImages: canPostImages(username), seals: pub.seals,
+    username, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isTsundere: pub.isTsundere, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(username), canSendAudio: canSendAudio(username), canUploadRings: canUploadRings(username), canPostImages: canPostImages(username), seals: pub.seals,
     avatarColor: pub.avatarColor, avatarImage: pub.avatarImage, avatarPosition: pub.avatarPosition, ringImage: pub.ringImage
   });
 });
@@ -1840,7 +1847,7 @@ app.post('/api/login', (req, res) => {
   const pub = publicProfile(record, db);
   if (isJailed(record)) return res.json({ username: record.username, jailed: true });
   res.json({
-    username: record.username, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(record.username), canSendAudio: canSendAudio(record.username), canUploadRings: canUploadRings(record.username), canPostImages: canPostImages(record.username), seals: pub.seals,
+    username: record.username, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isTsundere: pub.isTsundere, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(record.username), canSendAudio: canSendAudio(record.username), canUploadRings: canUploadRings(record.username), canPostImages: canPostImages(record.username), seals: pub.seals,
     avatarColor: pub.avatarColor, avatarImage: pub.avatarImage, avatarPosition: pub.avatarPosition, ringImage: pub.ringImage
   });
 });
@@ -1874,7 +1881,7 @@ app.get('/api/session', (req, res) => {
   const pub = publicProfile(record, db);
   if (isJailed(record)) return res.json({ username: req.session.user, jailed: true });
   res.json({
-    username: req.session.user, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(req.session.user), canSendAudio: canSendAudio(req.session.user), canUploadRings: canUploadRings(req.session.user), canPostImages: canPostImages(req.session.user), seals: pub.seals,
+    username: req.session.user, isAdmin: pub.isAdmin, isTier3: pub.isTier3, isTier4: pub.isTier4, isOverseer: pub.isOverseer, isTier6: pub.isTier6, isTier7: pub.isTier7, isTsundere: pub.isTsundere, isTier8: pub.isTier8, isTier9: pub.isTier9, isTier1: pub.isTier1, isTier2: pub.isTier2, isTier2Mod: isTier2Mod(req.session.user), canSendAudio: canSendAudio(req.session.user), canUploadRings: canUploadRings(req.session.user), canPostImages: canPostImages(req.session.user), seals: pub.seals,
     avatarColor: pub.avatarColor, avatarImage: pub.avatarImage, avatarPosition: pub.avatarPosition, ringImage: pub.ringImage
   });
 });
@@ -2331,7 +2338,7 @@ app.post('/api/chat/messages', requireLogin, (req, res) => {
     isTier3: isTier3(req.session.user),
     isTier4: isTier4(req.session.user),
     isOverseer: isOverseer(req.session.user),
-    isTier6: isTier6(req.session.user), isTier7: isTier7(req.session.user), isTier8: isTier8(req.session.user), isTier9: isTier9(req.session.user),
+    isTier6: isTier6(req.session.user), isTier7: isTier7(req.session.user), isTsundere: isTsundere(req.session.user), isTier8: isTier8(req.session.user), isTier9: isTier9(req.session.user),
     isTier1: isTier1(req.session.user),
     isTier2: isTier2(req.session.user),
     title: senderProfile.title,
@@ -2716,7 +2723,7 @@ function friendSummary(db, username) {
     isTier3: isTier3(record.username),
     isTier4: isTier4(record.username),
     isOverseer: isOverseer(record.username),
-    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
+    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isTsundere: isTsundere(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
     isTier1: isTier1(record.username),
     isTier2: isTier2(record.username)
   };
@@ -3497,6 +3504,10 @@ goatPowers.mount(app, {
   readDB, writeDB, requireLogin, requireTier8, audit, addNotification, sendToUser, isTier8, isTier9, ledger,
   onPollsChanged: () => notifyAllOnline('poll-update', {})
 });
+tsundereMod.mount(app, {
+  readDB, writeDB, requireTier7, requireLogin, audit, ledger, addNotification, sendToUser,
+  isTier6, isTier8, bcrypt, broadcastBanner
+});
 schoolSafe.mount(app, { readDB, writeDB, requireTier7, audit, onToggle: () => broadcastBanner() });
 
 // Take Seals away from an account (the counterpart of /api/admin/give-seals).
@@ -3540,6 +3551,9 @@ app.delete('/api/frontman/users/:username', requireTier6, (req, res) => {
   }
   if (isTier6(name) && !severityOver(req.session.user, name)) {
     return res.status(400).json({ error: "Can't delete a Frontman account." });
+  }
+  if (isTsundere(name)) {
+    return res.status(400).json({ error: "Can't delete a Tsundere account." });
   }
   const sameName = a => String(a).toLowerCase() === lower;
   if ((CACHED_OVERSEER || []).some(sameName) || (CACHED_TIER4 || []).some(sameName) || (CACHED_TIER6 || []).some(sameName) || (CACHED_TIER7 || []).some(sameName) || (CACHED_TIER8 || []).some(sameName) || (CACHED_TIER9 || []).some(sameName) || readAdmins().some(sameName)) {
@@ -4142,7 +4156,7 @@ function adminUserSummary(record, db) {
     seals: record.seals,
     holdingsValue: market.holdingsValue(db, record),
     netWorth: market.netWorth(db, record),
-    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
+    isTier6: isTier6(record.username), isTier7: isTier7(record.username), isTsundere: isTsundere(record.username), isTier8: isTier8(record.username), isTier9: isTier9(record.username),
     isOverseer: isOverseer(record.username),
     isTier4: isTier4(record.username),
     isTier3: isTier3(record.username),
@@ -4216,7 +4230,12 @@ function resolveEscalations(db, username, status, by, note) {
 
 app.get('/api/admin/users', requireTier3, (req, res) => {
   const db = readDB();
-  res.json(Object.values(db.users).map(u => adminUserSummary(u, db)));
+  // Tsundere accounts are hidden from the table (and so from search, which runs
+  // against this same list) for anyone below Frontman; Frontman and up still see
+  // them, so the grant stays auditable instead of becoming a true blind spot.
+  const canSeeTsundere = isTier6(req.session.user);
+  const users = Object.values(db.users).filter(u => canSeeTsundere || !isTsundere(u.username));
+  res.json(users.map(u => adminUserSummary(u, db)));
 });
 
 // Tier 3 → Tier 4 escalation. Replaces direct banning for Tier 3.
@@ -4623,6 +4642,11 @@ app.post('/api/admin/users/:username/reset-password', requireTier3, (req, res) =
   // Goat and Severity accounts can't be password-reset by anyone, themselves included.
   if (isTier8(record.username) && !severityOver(req.session.user, record.username)) return res.status(403).json({ error: "A Goat or Severity account's password can't be reset." });
   if (blockedByHigherTier(req, res, record)) return;
+  // A Tsundere who has set a reset code can only be force-reset by an admin who supplies it.
+  // This only protects the Tsundere's own account — it gives them no power over anyone else's.
+  if (tsundereMod.blockedByMissingResetCode(db, record, req.body && req.body.tsundereCode, bcrypt)) {
+    return res.status(403).json({ error: 'That account set a reset code \u2014 it must be supplied to reset this password.' });
+  }
   const newPassword = (req.body && req.body.newPassword) || '';
   if (newPassword.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
   record.passwordHash = bcrypt.hashSync(newPassword, 10);
