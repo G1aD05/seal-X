@@ -93,16 +93,6 @@
     </div>
   </div>
 
-  <!-- ===================== METAL BETA POPUP ===================== -->
-  <div id="metal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="metal-title">
-    <div class="modal" style="text-align:center;">
-      <button class="modal-close" id="metal-close" aria-label="Close"><i data-icon="x" data-size="16"></i></button>
-      <img src="images/metal-beta.png" alt="Metal logo" width="112" height="112" style="display:block;margin:0 auto 16px;">
-      <h2 id="metal-title">Metal is now in beta!</h2>
-      <p class="popup-text">Suggest 2D Roblox games in the chat and they might be added to Seal, soon I will give everyone access to metal so you can port your own Roblox games</p>
-    </div>
-  </div>
-
   <!-- ===================== DISCORD TICKET POPUP ===================== -->
   <div id="ticket-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ticket-title">
     <div class="modal">
@@ -379,26 +369,6 @@
   <script src="js/tier7.js"></script>
   <script>initSealPage();</script>
   <script>
-    // Metal beta announcement: shown once per visitor, until they close it.
-    (function () {
-      var KEY = 'seal-metal-beta-dismissed';
-      var overlay = document.getElementById('metal-overlay');
-      function seen() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
-      function close() {
-        overlay.classList.add('hidden');
-        try { localStorage.setItem(KEY, '1'); } catch (e) {}
-      }
-      document.getElementById('metal-close').addEventListener('click', close);
-      overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !overlay.classList.contains('hidden')) close();
-      });
-      if (seen()) return;
-      window.sealMetalShown = true; // the ticket popup waits for a later visit
-      overlay.classList.remove('hidden');
-    })();
-  </script>
-  <script>
     // "Having an issue with a game?" popup: shown once per visitor (until they close it
     // or click the button). Skipped for this visit if another modal is already open.
     (function () {
@@ -413,7 +383,7 @@
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && !overlay.classList.contains('hidden')) close();
       });
-      if (seen() || window.sealMetalShown) return;
+      if (seen()) return;
       setTimeout(function () {
         if (document.querySelector('.modal-overlay:not(.hidden)')) return; // don't stack on another modal
         overlay.classList.remove('hidden');
