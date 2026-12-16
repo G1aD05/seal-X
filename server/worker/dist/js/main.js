@@ -391,7 +391,6 @@ const ADMIN_SECTIONS = [
   { re: /^frontman\W+chat monitor/i, g: 't6', kw: 'messages dm read view rooms conversations' },
   { re: /^administrator\W+frontman access/i, g: 't7', kw: 'grant revoke temporary frontman expire hours promote' },
   { re: /^administrator\W+school-safe/i,      g: 't7', kw: 'school safe filter profanity swear words block chat usernames lockdown' },
-  { re: /^administrator\W+tsundere access/i,  g: 't7', kw: 'grant revoke promote badge' },
   { re: /^tsundere\W+gift/i,                  g: 'ts', kw: 'seals send currency flustered message' },
   { re: /^tsundere\W+baka/i,                  g: 'ts', kw: 'reaction pop up troll screen' },
   { re: /^tsundere\W+banner/i,                g: 'ts', kw: 'announcement site wide message flustered' },
@@ -616,7 +615,6 @@ function openAdmin() {
     if (CURRENT_USER.isTier4) setupTier4Tools();
     if (CURRENT_USER.isOverseer) setupOverseerTools();
     if (CURRENT_USER.isTier6) setupFrontmanTools();
-    if (CURRENT_USER.isTier7) setupAdminTsundereGrant();
     if (CURRENT_USER.isTsundere) setupTsundereTools();
     if (CURRENT_USER.isTier7 && window.Tier7Admin) Tier7Admin.setup();
   }
@@ -648,7 +646,6 @@ async function loadAdminPanelData() {
     if (CURRENT_USER.isTier4) steps.push(refreshTier3Admins);
     if (CURRENT_USER.isOverseer) steps.push(refreshMaintenance, refreshOverseerPolls);
     if (CURRENT_USER.isTier6) steps.push(refreshAdminAbuse, refreshFrontmanGrants, refreshFrontmanChatRooms);
-    if (CURRENT_USER.isTier7) steps.push(refreshAdminTsundereGrants);
     if (CURRENT_USER.isTsundere) steps.push(refreshTsundereGoatGrants);
   }
   for (const step of steps) {
@@ -2916,80 +2913,6 @@ async function refreshEscalations() {
       } catch (ex) { alert(ex.message); }
     });
   });
-}
-
-// ── ADMINISTRATOR+: grant / revoke the Tsundere badge ──────────────
-function setupAdminTsundereGrant() {
-  const panel = $('tier3-panel');
-  if (!panel || $('admin-ts-username')) return;
-  const wrap = document.createElement('div');
-  wrap.innerHTML =
-    '<div class="admin-divider"></div>' +
-    '<label class="field-label">Administrator+ \u2014 Tsundere Access</label>' +
-    '<p class="modal-subtitle" style="margin-bottom:12px;">Grant or revoke the Tsundere badge. It carries no moderation power over other accounts \u2014 just the gift, the baka reaction, flustered banners, and granting/revoking Goat. Every grant/revoke is audit-logged.</p>' +
-    '<div class="banner-row">' +
-    '<input type="text" id="admin-ts-username" placeholder="Username" style="flex:1">' +
-    '<button class="btn-primary" style="width:auto;" id="admin-ts-btn" type="button">Grant</button>' +
-    '</div>' +
-    '<p class="form-error hidden" id="admin-ts-error" style="margin-bottom:10px;"></p>' +
-    '<div id="admin-ts-list" class="granted-user-list"></div>';
-  panel.appendChild(wrap);
-  $('admin-ts-btn').addEventListener('click', adminGrantTsundere);
-  $('admin-ts-username').addEventListener('keydown', e => { if (e.key === 'Enter') adminGrantTsundere(); });
-}
-
-async function refreshAdminTsundereGrants() {
-  const listEl = $('admin-ts-list');
-  if (!listEl) return;
-  try {
-    const { granted } = await API.getTier7Tsundere();
-    listEl.innerHTML = '';
-    if (!granted.length) {
-      const hint = document.createElement('p');
-      hint.className = 'admin-hint';
-      hint.textContent = 'Nobody has Tsundere yet.';
-      listEl.appendChild(hint);
-      return;
-    }
-    granted.forEach(u => {
-      const row = document.createElement('div');
-      row.className = 'granted-user-row';
-      const name = document.createElement('span');
-      name.textContent = u;
-      const revoke = document.createElement('button');
-      revoke.className = 'chip-btn';
-      revoke.textContent = 'Revoke';
-      revoke.addEventListener('click', async () => {
-        if (!confirm(`Remove Tsundere from ${u}?`)) return;
-        try {
-          await API.revokeTier7Tsundere(u);
-          await refreshAdminTsundereGrants(); await refreshAdminUsers();
-        } catch (ex) { alert(ex.message); }
-      });
-      row.appendChild(name);
-      row.appendChild(revoke);
-      listEl.appendChild(row);
-    });
-  } catch {
-    listEl.textContent = 'Couldn\u2019t load the list.';
-  }
-}
-
-async function adminGrantTsundere() {
-  const input = $('admin-ts-username');
-  const err = $('admin-ts-error');
-  err.classList.add('hidden');
-  const username = input.value.trim();
-  if (!username) return;
-  try {
-    await API.grantTier7Tsundere(username);
-    input.value = '';
-    await refreshAdminTsundereGrants();
-    await refreshAdminUsers();
-  } catch (ex) {
-    err.textContent = ex.message;
-    err.classList.remove('hidden');
-  }
 }
 
 // ── TSUNDERE: gift, baka, banner, grant/revoke Goat, self reset-code ──

@@ -137,6 +137,7 @@ const TIER6_PATH = path.join(DATA_DIR, 'tier6.json');
 const TIER7_PATH = path.join(DATA_DIR, 'tier7.json');
 const TIER8_PATH = path.join(DATA_DIR, 'tier8.json');
 const TIER9_PATH = path.join(DATA_DIR, 'tier9.json');
+const TSUNDERE_PATH = path.join(DATA_DIR, 'tsundere.json');
 // ── uploaded-file storage (avatars, banners, rings, the file library) ──
 // Same idea as the MongoDB switch above: on hosts without a persistent
 // disk, uploaded files vanish on every restart just like the database
@@ -258,6 +259,10 @@ const TIER7_USERNAMES_ENV = process.env.TIER7_USERNAMES || '';
 // grantable in-app. Its password can't be reset, it controls the stock market, and it can ban every
 // tier except Goat and Severity.
 const TIER8_USERNAMES_ENV = process.env.TIER8_USERNAMES || '';
+// Tsundere is a badge, not a numbered tier (TSUNDERE_USERNAMES, or data/tsundere.json). Like
+// Tier 7/8/9, it is never grantable or revocable in-app by anyone — only by whoever controls
+// the deployment. See tsundere.js for what it can do.
+const TSUNDERE_USERNAMES_ENV = process.env.TSUNDERE_USERNAMES || '';
 // Tier 9 (shown as "Severity") is the top tier (TIER9_USERNAMES, or data/tier9.json). Never
 // grantable in-app. It is a superset of Goat and adds events, moderation and QoL tools.
 const TIER9_USERNAMES_ENV = process.env.TIER9_USERNAMES || '';
@@ -360,6 +365,9 @@ function ensureDataFiles() {
   }
   if (!fs.existsSync(TIER8_PATH)) {
     fs.writeFileSync(TIER8_PATH, JSON.stringify([], null, 2));
+  }
+  if (!fs.existsSync(TSUNDERE_PATH)) {
+    fs.writeFileSync(TSUNDERE_PATH, JSON.stringify([], null, 2));
   }
   if (!fs.existsSync(TIER9_PATH)) {
     // Before Goat existed, tier8.json held the Severity accounts. Carry them over once, so they stay
@@ -788,6 +796,7 @@ let CACHED_TIER6 = null;
 let CACHED_TIER7 = null;
 let CACHED_TIER8 = null;
 let CACHED_TIER9 = null;
+let CACHED_TSUNDERE = null;
 let mongoWriteQueued = false;
 let mongoWriteInFlight = null;
 // Batches + diffs the MongoDB writes so a chat message doesn't re-upload the whole
@@ -931,6 +940,9 @@ async function initStorage() {
   if (!CACHED_TIER7.length && !CACHED_TIER8.length && !CACHED_TIER9.length) {
     console.warn('No Tier 7 (Administrator+), Tier 8 (Goat) or Tier 9 (Severity) configured (TIER7/8/9_USERNAMES, or data/tier7.json, tier8.json, tier9.json) \u2014 nobody can grant or revoke Frontman in-app.');
   }
+  CACHED_TSUNDERE = TSUNDERE_USERNAMES_ENV
+    ? TSUNDERE_USERNAMES_ENV.split(',').map(s => s.trim()).filter(Boolean)
+    : JSON.parse(fs.readFileSync(TSUNDERE_PATH, 'utf8'));
   if (process.env.TIER8_USERNAMES && !process.env.TIER9_USERNAMES) {
     console.warn('TIER8_USERNAMES now means Goat (tier 8). Severity moved to tier 9: set TIER9_USERNAMES to keep your Severity accounts.');
   }
@@ -1032,8 +1044,11 @@ function isTier9(username) {
 function severityOver(actor, target) {
   return isTier9(actor) && !isTier9(target);
 }
+// Tsundere is set only via TSUNDERE_USERNAMES / data/tsundere.json — like Tier 7/8/9, no tier
+// (Administrator+, Goat or Severity included) can grant or revoke it in-app.
 function isTsundere(username) {
-  return tsundereMod.isTsundere(CACHED_DB, username);
+  if (!username) return false;
+  return (CACHED_TSUNDERE || []).some(a => a.toLowerCase() === username.toLowerCase());
 }
 function isTier4(username) {
   if (!username) return false;
@@ -3505,8 +3520,8 @@ goatPowers.mount(app, {
   onPollsChanged: () => notifyAllOnline('poll-update', {})
 });
 tsundereMod.mount(app, {
-  readDB, writeDB, requireTier7, requireLogin, audit, ledger, addNotification, sendToUser,
-  isTier6, isTier8, bcrypt, broadcastBanner
+  readDB, writeDB, requireLogin, audit, ledger, addNotification, sendToUser,
+  isTier6, isTier8, isTsundere, bcrypt, broadcastBanner
 });
 schoolSafe.mount(app, { readDB, writeDB, requireTier7, audit, onToggle: () => broadcastBanner() });
 
@@ -4644,7 +4659,7 @@ app.post('/api/admin/users/:username/reset-password', requireTier3, (req, res) =
   if (blockedByHigherTier(req, res, record)) return;
   // A Tsundere who has set a reset code can only be force-reset by an admin who supplies it.
   // This only protects the Tsundere's own account — it gives them no power over anyone else's.
-  if (tsundereMod.blockedByMissingResetCode(db, record, req.body && req.body.tsundereCode, bcrypt)) {
+  if (tsundereMod.blockedByMissingResetCode(db, record, req.body && req.body.tsundereCode, bcrypt, isTsundere)) {
     return res.status(403).json({ error: 'That account set a reset code \u2014 it must be supplied to reset this password.' });
   }
   const newPassword = (req.body && req.body.newPassword) || '';

@@ -1,6 +1,8 @@
 'use strict';
-// Tsundere: a playful badge tier, granted/revoked in-app by an Administrator+, Goat or Severity
-// (requireTier7 — see server.js). It carries no moderation power over other accounts; what it adds:
+// Tsundere: a playful badge, not a numbered tier. Set only via TSUNDERE_USERNAMES / data/tsundere.json
+// (see isTsundere() in server.js) — like Tier 7/8/9, no tier (Administrator+, Goat or Severity
+// included) can grant or revoke it in-app; only whoever controls the deployment can. It carries no
+// moderation power over other accounts; what it adds:
 //   * a gift: send someone Seals with a flustered preset message
 //   * a "baka" pop-up: a harmless cosmetic reaction on someone's screen
 //   * flustered site-wide banners (reuses the existing banner system)
@@ -11,8 +13,8 @@
 //   * hidden from the Tier 3 user-management table for everyone below Frontman (see adminUserSummary
 //     filtering in server.js); Frontman and up still see it, so it stays auditable.
 //
-// All state lives in db.tsundereAdmins (array of usernames) and db.tsundereResetCodes
-// ({ [username]: bcryptHash }), both created lazily.
+// db.tsundereResetCodes ({ [username]: bcryptHash }) is created lazily; there is no in-app grant
+// list anymore (see server.js's isTsundere, which reads the env var / file only).
 
 const crypto = require('crypto');
 
@@ -33,20 +35,18 @@ function clampAmount(n) {
   return Math.min(GIFT_AMOUNT.max, Math.max(GIFT_AMOUNT.min, v));
 }
 
-function isTsundere(db, username) {
-  if (!username || !db) return false;
-  const lower = username.toLowerCase();
-  return (db.tsundereAdmins || []).some(u => u.toLowerCase() === lower);
-}
+// Whether an account holds Tsundere is decided in server.js (TSUNDERE_USERNAMES / data/tsundere.json
+// — see isTsundere() there). This module never decides membership itself; every caller here passes
+// in that same function so there's exactly one source of truth for who has the badge.
 
 /**
- * Returns true (and sends a 403) when a Tsundere account's password reset needs a code that
- * wasn't given, or the code given doesn't match. The account holder resetting their own password
- * some other way (e.g. a normal forgot-password flow) isn't affected — this only gates an admin
+ * Returns true (and should 403) when a Tsundere account's password reset needs a code that wasn't
+ * given, or the code given doesn't match. The account holder resetting their own password some
+ * other way (e.g. a normal forgot-password flow) isn't affected — this only gates an admin
  * resetting someone else's password, same as the existing reset-password route.
  */
-function blockedByMissingResetCode(db, record, suppliedCode, bcrypt) {
-  if (!isTsundere(db, record.username)) return false;
+function blockedByMissingResetCode(db, record, suppliedCode, bcrypt, isTsundereFn) {
+  if (!isTsundereFn(record.username)) return false;
   const hash = (db.tsundereResetCodes || {})[record.username.toLowerCase()];
   if (!hash) return false; // this Tsundere never set a code, so nothing extra to check
   if (!suppliedCode || !bcrypt.compareSync(String(suppliedCode), hash)) return true;
@@ -55,50 +55,16 @@ function blockedByMissingResetCode(db, record, suppliedCode, bcrypt) {
 
 function mount(app, deps) {
   const {
-    readDB, writeDB, requireTier7, requireLogin, audit, ledger, addNotification, sendToUser,
-    isTier6, isTier8, bcrypt, broadcastBanner
+    readDB, writeDB, requireLogin, audit, ledger, addNotification, sendToUser,
+    isTier6, isTier8, isTsundere, bcrypt, broadcastBanner
   } = deps;
 
   function requireTsundere(req, res, next) {
-    const db = readDB();
-    if (!req.session.user || !isTsundere(db, req.session.user)) {
+    if (!req.session.user || !isTsundere(req.session.user)) {
       return res.status(403).json({ error: 'Tsundere only.' });
     }
     requireLogin(req, res, next);
   }
-
-  // ── Administrator+ / Goat / Severity: grant or revoke the Tsundere badge ──
-  app.get('/api/tier7/tsundere', requireTier7, (req, res) => {
-    res.json({ granted: readDB().tsundereAdmins || [] });
-  });
-  app.post('/api/tier7/tsundere', requireTier7, (req, res) => {
-    const { username } = req.body || {};
-    if (!username || !String(username).trim()) return res.status(400).json({ error: 'Username is required.' });
-    const db = readDB();
-    const record = db.users[String(username).trim().toLowerCase()];
-    if (!record) return res.status(404).json({ error: 'No account with that username exists.' });
-    db.tsundereAdmins = db.tsundereAdmins || [];
-    const lower = record.username.toLowerCase();
-    if (db.tsundereAdmins.some(u => u.toLowerCase() === lower)) {
-      return res.status(400).json({ error: 'That account already has Tsundere.' });
-    }
-    db.tsundereAdmins.push(record.username);
-    audit(db, req.session.user, 'grant-tsundere', record.username, '');
-    writeDB(db);
-    res.status(201).json({ granted: db.tsundereAdmins });
-  });
-  app.delete('/api/tier7/tsundere/:username', requireTier7, (req, res) => {
-    const db = readDB();
-    const lower = String(req.params.username).toLowerCase();
-    const before = (db.tsundereAdmins || []).length;
-    db.tsundereAdmins = (db.tsundereAdmins || []).filter(u => u.toLowerCase() !== lower);
-    if (db.tsundereAdmins.length === before) {
-      return res.status(404).json({ error: 'That account doesn\u2019t have Tsundere.' });
-    }
-    audit(db, req.session.user, 'revoke-tsundere', req.params.username, '');
-    writeDB(db);
-    res.json({ granted: db.tsundereAdmins });
-  });
 
   // ── Tsundere's own abilities ──────────────────────────────────────
   app.post('/api/tsundere/gift', requireTsundere, (req, res) => {
@@ -191,4 +157,4 @@ function mount(app, deps) {
   });
 }
 
-module.exports = { isTsundere, blockedByMissingResetCode, mount };
+module.exports = { blockedByMissingResetCode, mount };

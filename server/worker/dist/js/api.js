@@ -307,12 +307,9 @@ const API = {
   getFrontmanChatRooms() { return this._req('/api/frontman/chat/rooms'); },
   getFrontmanChatMessages(room) { return this._req(`/api/frontman/chat/messages?room=${encodeURIComponent(room)}`); },
 
-  // ── Administrator+ (Tier 7): grant/revoke the Tsundere badge ───────
-  getTier7Tsundere() { return this._req('/api/tier7/tsundere'); },
-  grantTier7Tsundere(username) { return this._req('/api/tier7/tsundere', { method: 'POST', body: JSON.stringify({ username }) }); },
-  revokeTier7Tsundere(username) { return this._req(`/api/tier7/tsundere/${encodeURIComponent(username)}`, { method: 'DELETE' }); },
-
   // ── Tsundere: gift, baka, banner, grant/revoke Goat, self reset-code ──
+  // Tsundere itself is set only via TSUNDERE_USERNAMES / data/tsundere.json — no tier can
+  // grant or revoke it in-app, so there are no wrapper methods for that here.
   tsundereGift(username, amount, message) { return this._req('/api/tsundere/gift', { method: 'POST', body: JSON.stringify({ username, amount, message }) }); },
   tsundereBaka(username) { return this._req('/api/tsundere/baka', { method: 'POST', body: JSON.stringify({ username }) }); },
   tsundereBanner(text) { return this._req('/api/tsundere/banner', { method: 'POST', body: JSON.stringify({ text }) }); },
