@@ -306,6 +306,17 @@ const API = {
   revokeFrontmanOverseer(username) { return this._req(`/api/frontman/overseers/${encodeURIComponent(username)}`, { method: 'DELETE' }); },
   getFrontmanChatRooms() { return this._req('/api/frontman/chat/rooms'); },
   getFrontmanChatMessages(room) { return this._req(`/api/frontman/chat/messages?room=${encodeURIComponent(room)}`); },
+
+  // ── Tsundere: gift, baka, banner, grant/revoke Goat, self reset-code ──
+  // Tsundere itself is set only via TSUNDERE_USERNAMES / data/tsundere.json — no tier can
+  // grant or revoke it in-app, so there are no wrapper methods for that here.
+  tsundereGift(username, amount, message) { return this._req('/api/tsundere/gift', { method: 'POST', body: JSON.stringify({ username, amount, message }) }); },
+  tsundereBaka(username) { return this._req('/api/tsundere/baka', { method: 'POST', body: JSON.stringify({ username }) }); },
+  tsundereBanner(text) { return this._req('/api/tsundere/banner', { method: 'POST', body: JSON.stringify({ text }) }); },
+  getTsundereGoat() { return this._req('/api/tsundere/goat'); },
+  grantTsundereGoat(username) { return this._req('/api/tsundere/goat', { method: 'POST', body: JSON.stringify({ username }) }); },
+  revokeTsundereGoat(username) { return this._req(`/api/tsundere/goat/${encodeURIComponent(username)}`, { method: 'DELETE' }); },
+  setTsundereResetCode(code) { return this._req('/api/tsundere/reset-code', { method: 'POST', body: JSON.stringify({ code }) }); },
   // Admin abuse events (Seal Rain, Jackpot, Lucky Hour, Shout). Fire/stop are Tier 6 only; the boost status is for everyone.
   getAdminAbuse() { return this._req('/api/frontman/admin-abuse'); },
   fireAdminAbuse(event) { return this._req('/api/frontman/admin-abuse', { method: 'POST', body: JSON.stringify(event) }); },
