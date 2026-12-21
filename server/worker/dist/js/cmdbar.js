@@ -1,13 +1,51 @@
 /* Severe command bar.
    Open it from any page with  /  or  Ctrl/⌘+K, or by swiping down (from the top of the page, on touch screens).
    Type to:  open a URL in the proxy  ·  ask the AI a question  ·  jump to a page on the site.
-     ?question   forces "ask AI"      >name   forces "go to a page"      Tab   cycles the mode
+     ?question   forces "ask AI"      >name   forces "go to a page"      :name   forces "actions"      Tab   cycles the mode
      Enter runs the highlighted row;  Shift/Ctrl/⌘+Enter opens a URL in a new proxy tab.
+     Also: recent searches/questions (Shift+Delete forgets the highlighted one), a calculator (type 2*(3+4)),
+     search shortcuts (yt cats · w rust · gh luau · so · mdn · npm · r · ddg), switching between open proxy tabs,
+     and actions (theme, copy address, new/close/reload tab, switch proxy engine).
    Self-contained: injects its own markup (in a shadow root, so page CSS can't touch it) and styles.
    Skip a page with <html data-no-cmdbar>.  API: SealCmdBar.open() / .close() / .toggle() */
 (function () {
   'use strict';
   if (window.SealCmdBar) return;
+  /* ───────────── panic key: leave the site at once (set up on panic.html) ─────────────
+     Runs before the "not inside frames" check, so it also works in the cloak tab, and it
+     listens in every same-origin frame (games, proxied pages). Saved as seal_* so it stays
+     on this device. */
+  (function () {
+    var add = EventTarget.prototype.addEventListener;
+    function onPanic(e) {
+      var cfg = { key: '`', url: 'https://www.google.com/' };
+      try { var s = JSON.parse(localStorage.getItem('seal_panic')); if (s) cfg = s; } catch (err) { /* defaults */ }
+      if (!cfg.key || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || String(e.key).toLowerCase() !== cfg.key.toLowerCase()) return;
+      var t = (e.composedPath && e.composedPath()[0]) || e.target;   // don't fire while someone is typing that character
+      if (cfg.key.length === 1 && t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (!/^https?:\/\//i.test(cfg.url)) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      var w = window;
+      try { if (window.top.location.href) w = window.top; } catch (err) { /* embedded by another site */ }
+      w.location.replace(cfg.url);
+    }
+    function listen(w) {
+      try {
+        add.call(w, 'keydown', onPanic, true);   // adding the same function twice does nothing
+        var frames = w.document.querySelectorAll('iframe');
+        for (var i = 0; i < frames.length; i++) listen(frames[i].contentWindow);
+      } catch (err) { /* another website's frame: its keys can't be seen */ }
+    }
+    function scan() {
+      var root = window;
+      try { if (window.top.document) root = window.top; } catch (err) { /* keep this window */ }
+      listen(root);
+      if (root !== window) listen(window);
+    }
+    add.call(window, 'keydown', onPanic, true);
+    setInterval(scan, 700);
+  })();
+
   var de = document.documentElement;
   if (de.hasAttribute('data-no-cmdbar')) return;
 
@@ -98,14 +136,13 @@
   /* ───────────── what the bar can do ───────────── */
   var PAGES = [
     { id: 'home',     label: 'Home',          href: '/',                 file: 'index.html',       kw: 'start main landing' },
+    { id: 'backup',   label: 'Backup',        href: '/backup.html',      file: 'backup.html',      kw: 'export import restore saves download data' },
+    { id: 'panic',    label: 'Panic key',     href: '/panic.html',       file: 'panic.html',       kw: 'boss hide escape quick exit' },
     { id: 'games',    label: 'Games',         href: '/1.html',           file: '1.html',           kw: 'play arcade' },
     { id: 'tools',    label: 'Tools',         href: '/tools.html',       file: 'tools.html',       kw: 'utilities' },
     { id: 'browser',  label: 'Browser',       href: '/proxy.html',       file: 'proxy.html',       kw: 'proxy web browse tabs' },
     { id: 'ai',       label: 'AI',            href: '/ai.html',          file: 'ai.html',          kw: 'assistant ask chatbot' },
     { id: 'chat',     label: 'Chat',          href: '/chat.html',        file: 'chat.html',        kw: 'messages talk rooms' },
-    { id: 'worlds',   label: 'Worlds',        href: '/worlds.html',      file: 'worlds.html',      kw: 'community user-made' },
-    { id: 'studio',   label: 'World Studio',  href: '/studio.html',      file: 'studio.html',      kw: 'editor build create worlds' },
-    { id: 'scripting',label: 'World scripting guide', href: '/scripting.html', file: 'scripting.html', kw: 'docs documentation lua api' },
     { id: 'shop',     label: 'Shop',          href: '/shop.html',        file: 'shop.html',        kw: 'store rings coins buy' },
     { id: 'market',   label: 'Market',        href: '/market.html',      file: 'market.html',      kw: 'trade marketplace' },
     { id: 'ideas',    label: 'Ideas',         href: '/suggestions.html', file: 'suggestions.html', kw: 'suggestions feedback requests' },
@@ -119,6 +156,7 @@
     try { tier6 = typeof CURRENT_USER !== 'undefined' && !!(CURRENT_USER && CURRENT_USER.isTier6); } catch (e) { /* ignore */ }
     return PAGES.filter(function (p) { return !p.tier6 || tier6; });
   }
+  function subseq(q, t) { var i = 0; for (var k = 0; k < t.length && i < q.length; k++) if (t.charAt(k) === q.charAt(i)) i++; return i === q.length; }
   function matchPages(q) {
     q = q.toLowerCase().trim();
     var list = pageList();
@@ -130,10 +168,41 @@
       else if (label.indexOf(q) === 0) s = 80;
       else if (words.some(function (w) { return w.indexOf(q) === 0; })) s = 50;
       else if (q.length > 1 && (label + ' ' + p.kw).indexOf(q) >= 0) s = 20;
+      else if (q.length > 2 && subseq(q, label)) s = 8;          // "mrk" -> Market
       if (s) scored.push({ p: p, s: s });
     });
     scored.sort(function (a, b) { return b.s - a.s; });
     return scored.map(function (x) { return x.p; });
+  }
+
+  /* ───────────── games ───────────── */
+  var games = null, gamesLoading = false;
+  function loadGames() {            // fetched the first time someone types, then kept for this page
+    if (games || gamesLoading) return;
+    gamesLoading = true;
+    fetch('/api/games', { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (list) { games = Array.isArray(list) ? list : []; gamesLoading = false; if (api.isOpen()) refresh(); })
+      .catch(function () { setTimeout(function () { gamesLoading = false; }, 5000); });   // try again on a later keystroke
+  }
+  function plain(s) { return String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function matchGames(query) {
+    var q = plain(query), tight = q.replace(/ /g, '');
+    if (!tight) return [];
+    loadGames();
+    return (games || []).map(function (g) {
+      var n = plain(g.name), t = n.replace(/ /g, ''), s = 0;
+      if (t === tight) s = 100;
+      else if (n.indexOf(q) === 0 || t.indexOf(tight) === 0) s = 80;
+      else if ((' ' + n).indexOf(' ' + q) >= 0) s = 60;
+      else if (tight.length > 2 && t.indexOf(tight) >= 0) s = 20;
+      else if (tight.length > 2 && subseq(tight, t)) s = 8;
+      return { g: g, s: s };
+    }).filter(function (x) { return x.s; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 6);
+  }
+  function playGame(g) {
+    api.close(true);
+    location.href = '/play.html?c=games&g=' + encodeURIComponent(g.id);
   }
 
   function looksLikeUrl(s) {
@@ -142,6 +211,7 @@
     if (/^(about|data|blob|javascript|file|vbscript):/i.test(s)) return false;
     if (/^[a-z][a-z0-9+.-]*:\/\/\S+$/i.test(s)) return true;
     if (/\s/.test(s)) return false;
+    if (/^\d+\.\d+$/.test(s)) return false;   // 10.5 is a number, not an address
     return /^localhost(:\d+)?([\/?#].*)?$/i.test(s) ||
       /^[\w-]+(\.[\w-]+)+(:\d+)?([\/?#].*)?$/.test(s) ||
       /^\d{1,3}(\.\d{1,3}){3}(:\d+)?([\/?#].*)?$/.test(s);
@@ -167,6 +237,121 @@
     location.href = p.href;
   }
 
+  /* ───────────── recents (searches, addresses and AI questions, kept in this browser) ───────────── */
+  var RKEY = 'seal.cmdbar.recent', RMAX = 30;
+  function recents() { try { var a = JSON.parse(localStorage.getItem(RKEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function saveRecents(a) { try { localStorage.setItem(RKEY, JSON.stringify(a.slice(0, RMAX))); } catch (e) { /* ignore */ } }
+  function remember(k, v) {
+    v = (v || '').trim(); if (!v || v.length > 300) return;
+    var a = recents().filter(function (r) { return !(r.k === k && r.v === v); });
+    a.unshift({ k: k, v: v, t: Date.now() }); saveRecents(a);
+  }
+  function forget(k, v) { saveRecents(recents().filter(function (r) { return !(r.k === k && r.v === v); })); }
+
+  /* ───────────── calculator (a tiny parser; nothing is ever eval'd) ───────────── */
+  var FN = { sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan, log: Math.log10, ln: Math.log, abs: Math.abs, round: Math.round, floor: Math.floor, ceil: Math.ceil };
+  function calc(src) {
+    var s = String(src || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/\s+/g, '').toLowerCase(), i = 0;
+    if (!s || s.length > 120 || !/^[0-9a-z+\-*\/%^().]+$/.test(s)) return null;
+    if (!/[\d.)][+\-*\/%^]|\*\*|sqrt|sin|cos|tan|log|ln|abs|round|floor|ceil/.test(s)) return null;
+    function fail() { throw new Error('x'); }
+    function expr() { var v = term(); while (s.charAt(i) === '+' || s.charAt(i) === '-') { var o = s.charAt(i++), r = term(); v = o === '+' ? v + r : v - r; } return v; }
+    function term() {
+      var v = pow();
+      for (;;) {
+        var c = s.charAt(i);
+        if (c === '*' && s.charAt(i + 1) !== '*') { i++; v *= pow(); }
+        else if (c === '/') { i++; v /= pow(); }
+        else if (c === '%') { i++; v %= pow(); }
+        else return v;
+      }
+    }
+    function pow() { var b = unary(); if (s.charAt(i) === '^') { i++; return Math.pow(b, pow()); } if (s.substr(i, 2) === '**') { i += 2; return Math.pow(b, pow()); } return b; }
+    function unary() { var c = s.charAt(i); if (c === '-') { i++; return -unary(); } if (c === '+') { i++; return unary(); } return atom(); }
+    function atom() {
+      var c = s.charAt(i), m;
+      if (c === '(') { i++; var v = expr(); if (s.charAt(i++) !== ')') fail(); return v; }
+      if ((m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(s.slice(i)))) { i += m[0].length; return parseFloat(m[0]); }
+      if ((m = /^[a-z]+/.exec(s.slice(i)))) {
+        var n = m[0]; i += n.length;
+        if (n === 'pi') return Math.PI; if (n === 'e') return Math.E;
+        if (FN[n] && s.charAt(i) === '(') { i++; var a = expr(); if (s.charAt(i++) !== ')') fail(); return FN[n](a); }
+      }
+      return fail();
+    }
+    try { var r = expr(); if (i !== s.length || typeof r !== 'number' || !isFinite(r)) return null; return String(parseFloat(r.toPrecision(12))); } catch (e) { return null; }
+  }
+  function copyText(t, done) {
+    var fin = function () { if (done) done(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(fin, fin); else fin();
+  }
+
+  /* ───────────── search shortcuts: "yt lofi" opens that site's own search in the proxy ───────────── */
+  var BANGS = {
+    yt: ['YouTube', 'https://www.youtube.com/results?search_query='], w: ['Wikipedia', 'https://en.wikipedia.org/w/index.php?search='],
+    gh: ['GitHub', 'https://github.com/search?q='], so: ['Stack Overflow', 'https://stackoverflow.com/search?q='],
+    mdn: ['MDN', 'https://developer.mozilla.org/en-US/search?q='], npm: ['npm', 'https://www.npmjs.com/search?q='],
+    r: ['Reddit', 'https://www.reddit.com/search/?q='], ddg: ['DuckDuckGo', 'https://html.duckduckgo.com/html/?q='],
+    g: ['Google', 'https://www.google.com/search?q='], br: ['Brave', 'https://search.brave.com/search?q=']
+  };
+  function bangMatch(q) {
+    var m = /^(\S+)\s+(.+)$/.exec(q); if (!m) return null;
+    var b = BANGS[m[1].toLowerCase()]; return b ? { name: b[0], url: b[1] + encodeURIComponent(m[2].trim()), term: m[2].trim() } : null;
+  }
+
+  /* ───────────── open proxy tabs and actions ───────────── */
+  function tabList() {
+    try {
+      var g = window.__sealGust;
+      if (g) { var st = g.state(); return st.tabs.map(function (t) { return { title: t.title, url: t.url, active: t.id === st.active, go: function () { g.switchTab(t.id); } }; }); }
+      var p = window.__sealProxy;
+      if (p && p.tabs) return p.tabs();
+    } catch (e) { /* ignore */ }
+    return [];
+  }
+  function currentAddress() {
+    try {
+      var g = window.__sealGust; if (g) return g.state().url || '';
+      var p = window.__sealProxy; if (p && p.state) return p.state().url || '';
+    } catch (e) { /* ignore */ }
+    return location.href;
+  }
+  function engineNow() { try { return localStorage.getItem('seal.proxyEngine') || 'scramjet'; } catch (e) { return 'scramjet'; } }
+  function switchEngine(name) {
+    api.close(true);
+    var btn = window.__sealProxy && document.querySelector('#eng button[data-eng="' + name + '"]');
+    if (btn) { btn.click(); return; }
+    var u = currentAddress();
+    try { localStorage.setItem('seal.proxyEngine', name); } catch (e) { /* ignore */ }
+    location.href = '/proxy.html?engine=' + name + (u && /^https?:/i.test(u) ? '&url=' + encodeURIComponent(u) : '');
+  }
+  function actionList() {
+    var a = [], inProxy = !!(window.__sealGust || window.__sealProxy), eng = engineNow();
+    a.push({ title: 'Toggle light / dark theme', kw: 'theme dark light mode appearance', run: function () {
+      var cur = de.getAttribute('data-theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      var nx = cur === 'light' ? 'dark' : 'light';
+      de.setAttribute('data-theme', nx); try { localStorage.setItem('seal-theme', nx); } catch (e) { /* ignore */ }
+      api.close(true); } });
+    a.push({ title: inProxy ? 'Copy this page’s address' : 'Copy this address', kw: 'copy url link address', run: function () { var u = currentAddress(); api.close(true); copyText(u); } });
+    if (inProxy) {
+      a.push({ title: 'New proxy tab', kw: 'tab new open', run: function () { api.close(true); var g = window.__sealGust, p = window.__sealProxy; if (g) g.newTab(); else if (p && p.newTab) p.newTab(); } });
+      a.push({ title: 'Close this tab', kw: 'tab close', run: function () { api.close(true); var g = window.__sealGust, p = window.__sealProxy; if (g) { var st = g.state(); g.closeTab(st.active); } else if (p && p.closeTab) p.closeTab(); } });
+      a.push({ title: 'Reload this tab', kw: 'tab reload refresh', run: function () { api.close(true); var g = window.__sealGust, p = window.__sealProxy; if (g) g.reload(); else if (p && p.reload) p.reload(); } });
+    }
+    [['scramjet', 'Scramjet'], ['ultraviolet', 'Ultraviolet'], ['gust', 'GUST']].forEach(function (e) {
+      if (e[0] === eng && inProxy) return;
+      a.push({ title: 'Switch proxy engine to ' + e[1], kw: 'engine proxy backend ' + e[0], run: function () { switchEngine(e[0]); } });
+    });
+    if (window.__sealProxy) a.push({ title: 'Proxy settings (server, search engine)', kw: 'settings wisp bare server search', run: function () { api.close(true); var b = document.getElementById('open-settings'); if (b) b.click(); } });
+    if (window.__sealGust) a.push({ title: 'Browser settings (GUST)', kw: 'settings proxy gust preferences', run: function () { api.close(true); window.__sealGust.click('settingsBtn'); } });
+    return a;
+  }
+  function matchActions(q) {
+    q = q.toLowerCase().trim(); var list = actionList();
+    if (!q) return list;
+    return list.filter(function (x) { var t = (x.title + ' ' + x.kw).toLowerCase(); return q.split(/\s+/).every(function (w) { return t.indexOf(w) >= 0; }); });
+  }
+
   /* ───────────── icons ───────────── */
   var IC = {
     globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
@@ -176,6 +361,10 @@
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
     back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+    calc: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+    tab: '<rect width="18" height="14" x="3" y="6" rx="2"/><path d="M3 10h18M8 6V4"/>',
     cmd: '<path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/>'
   };
   function icon(name, size) {
@@ -253,7 +442,7 @@
   var host = null, root = null, el = {};
   var S = { open: false, mode: 'auto', view: 'cmd', items: [], sel: 0 };
   var aiHistory = [], aiBusy = false, aiCtl = null, prevFocus = null, hideTimer = null;
-  var MODES = [['auto', 'All'], ['url', 'Open URL'], ['ai', 'Ask AI'], ['page', 'Go to page']];
+  var MODES = [['auto', 'All'], ['url', 'Open URL'], ['ai', 'Ask AI'], ['page', 'Go to page'], ['action', 'Actions']];
 
   function build() {
     if (host) return;
@@ -266,7 +455,7 @@
       '<div class="mask"></div>' +
       '<div class="panel" role="dialog" aria-modal="true" aria-label="Command bar">' +
         '<div class="row"><span class="lead">' + icon('cmd', 20) + '</span>' +
-          '<input class="in" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Command" placeholder="Open a URL, ask AI, or go to a page…">' +
+          '<input class="in" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Command" placeholder="Find a game, open a URL, ask AI, or do a sum…">' +
           '<button class="kbd" type="button" aria-label="Close">esc</button></div>' +
         '<div class="chips" role="group" aria-label="Mode"></div>' +
         '<div class="list" role="listbox"></div>' +
@@ -281,7 +470,7 @@
         '</div>' +
         '<div class="foot"><span class="desk"><b>↑↓</b> choose</span><span class="desk"><b>Tab</b> switch mode</span>' +
           '<span><b>Enter</b> <span class="lbl">run</span></span><span class="desk newtab"><b>Shift+Enter</b> new proxy tab</span>' +
-          '<span class="touch">Swipe down from the top of any page to open this</span></div>' +
+          '<span class="desk"><b>:</b> actions</span><span class="touch">Swipe down from the top of any page to open this</span></div>' +
       '</div>';
     root.append(style, layer);
     var q = function (s) { return layer.querySelector(s); };
@@ -324,7 +513,7 @@
     var ai = v === 'ai';
     el.ai.hidden = !ai; el.list.hidden = ai; el.chips.hidden = ai;
     el.foot.classList.toggle('aiv', ai); el.lbl.textContent = ai ? 'send' : 'run';
-    el.input.placeholder = ai ? 'Ask a follow-up…' : 'Open a URL, ask AI, or go to a page…';
+    el.input.placeholder = ai ? 'Ask a follow-up…' : 'Open a URL, ask AI, do a sum, or go to a page…';
     if (!ai) refresh();
   }
   function effective() {
@@ -332,6 +521,7 @@
     if (m === 'auto') {
       if (/^\s*\?/.test(raw)) return { mode: 'ai', q: raw.replace(/^\s*\?\s*/, '') };
       if (/^\s*>/.test(raw)) return { mode: 'page', q: raw.replace(/^\s*>\s*/, '') };
+      if (/^\s*:/.test(raw)) return { mode: 'action', q: raw.replace(/^\s*:\s*/, '') };
     }
     return { mode: m, q: raw.trim() };
   }
@@ -341,27 +531,64 @@
     var urlItem = function () {
       var isUrl = looksLikeUrl(q);
       return { icon: isUrl ? 'globe' : 'search', title: isUrl ? q : 'Search the web for “' + q + '”', sub: isUrl ? 'Open in the proxy' : 'Opens search results in the proxy', tag: 'Proxy',
-        run: function (nt) { openInProxy(q, nt); } };
+        rec: { k: 'url', v: q }, run: function (nt) { openInProxy(q, nt); } };
     };
     var newTabItem = function () {
-      return canNewProxyTab() ? { icon: 'plus', title: 'Open in a new proxy tab', sub: q, tag: 'Proxy', run: function () { openInProxy(q, true); } } : null;
+      return canNewProxyTab() ? { icon: 'plus', title: 'Open in a new proxy tab', sub: q, tag: 'Proxy', rec: { k: 'url', v: q }, run: function () { openInProxy(q, true); } } : null;
     };
-    var aiItem = function () { return { icon: 'sparkles', title: 'Ask AI: ' + q, sub: 'Get an answer without leaving this page', tag: 'AI', run: function () { ask(q); } }; };
+    var aiItem = function () { return { icon: 'sparkles', title: 'Ask AI: ' + q, sub: 'Get an answer without leaving this page', tag: 'AI', rec: { k: 'ai', v: q }, run: function () { ask(q); } }; };
     var pageItems = function (query) {
       return matchPages(query).map(function (p) {
         var here = p.file === curFile;
         return { icon: 'arrow', title: p.label, sub: here ? 'You are here' : p.href.replace(/^\//, '') || 'Home', tag: 'Page', run: function () { gotoPage(p); } };
       });
     };
-    if (e.mode === 'ai') { if (q) items.push(aiItem()); return items; }
-    if (e.mode === 'url') { if (q) { items.push(urlItem()); var nt = newTabItem(); if (nt) items.push(nt); } return items; }
+    var bangItem = function () {
+      var b = bangMatch(q); if (!b) return null;
+      return { icon: 'search', title: 'Search ' + b.name + ' for “' + b.term + '”', sub: 'Opens in the proxy', tag: 'Proxy', rec: { k: 'url', v: q }, run: function (nt) { openInProxy(b.url, nt); } };
+    };
+    var calcItem = function () {
+      var r = calc(q); if (r == null) return null;
+      return { icon: 'calc', title: '= ' + r, sub: 'Calculator · Enter copies the result', tag: 'Calc', run: function () { copyText(r, function () { api.close(); }); } };
+    };
+    var actionItems = function (query) {
+      return matchActions(query).map(function (a) { return { icon: 'zap', title: a.title, sub: 'Action', tag: 'Action', run: a.run }; });
+    };
+    var tabItems = function (query) {
+      query = query.toLowerCase(); if (query.length < 2) return [];
+      return tabList().filter(function (t) { return !t.active && ((t.title || '') + ' ' + (t.url || '')).toLowerCase().indexOf(query) >= 0; }).slice(0, 4)
+        .map(function (t) { return { icon: 'tab', title: t.title || t.url || 'Tab', sub: 'Switch to this tab' + (t.url ? ' · ' + t.url : ''), tag: 'Tab', run: function () { api.close(true); t.go(); } }; });
+    };
+    var recentItems = function (query, max) {
+      query = query.toLowerCase();
+      return recents().filter(function (r) { return !query || r.v.toLowerCase().indexOf(query) >= 0; }).filter(function (r) { return r.v.toLowerCase() !== query; }).slice(0, max)
+        .map(function (r) {
+          return { icon: 'clock', title: r.v, sub: r.k === 'ai' ? 'Ask AI again' : 'Open in the proxy', tag: 'Recent', forget: r,
+            run: function (nt) { if (r.k === 'ai') ask(r.v); else openInProxy(r.v, nt); remember(r.k, r.v); } };
+        });
+    };
+    var compact = function (arr) { return arr.filter(Boolean); };
+
+    if (e.mode === 'ai') { if (q) items.push(aiItem()); return items.concat(recentItems(q, q ? 3 : 6).filter(function (r) { return r.sub === 'Ask AI again'; })); }
+    if (e.mode === 'action') return actionItems(q);
+    if (e.mode === 'url') {
+      if (q) { items.push(bangItem() || urlItem()); var nt = newTabItem(); if (nt) items.push(nt); }
+      return items.concat(recentItems(q, q ? 4 : 8).filter(function (r) { return r.sub !== 'Ask AI again'; }), tabItems(q));
+    }
     if (e.mode === 'page') return pageItems(q);
     // auto
-    if (!q) return pageItems('');
-    if (looksLikeUrl(q)) { items.push(urlItem()); var n2 = newTabItem(); if (n2) items.push(n2); return items.concat(pageItems(q)); }
-    var sentence = q.split(/\s+/).length >= 4 || /\?\s*$/.test(q), pages = pageItems(q);
-    if (sentence) return [aiItem(), urlItem()].concat(pages);
-    return pages.concat([urlItem(), aiItem()]);
+    if (!q) return recentItems('', 5).concat(pageItems(''));
+    var found = matchGames(q), asGame = function (x) { return { icon: 'zap', title: x.g.name, sub: 'Play this game', tag: 'Game', run: function () { playGame(x.g); } }; };
+    var pick = function (min, max) { return found.filter(function (x) { return x.s >= min && x.s <= max; }).map(asGame); };
+    var exact = pick(100, 100), close = pick(50, 99), loose = pick(1, 49);
+    items = items.concat(exact);   // a game called exactly this wins, even if it looks like an address (slither.io)
+    var calcI = calcItem(), bang = bangItem();
+    if (calcI) items.push(calcI);
+    if (bang) items.push(bang);
+    if (looksLikeUrl(q)) { items.push(urlItem()); var n2 = newTabItem(); if (n2) items.push(n2); return items.concat(close, tabItems(q), recentItems(q, 3), pageItems(q), loose); }
+    var sentence = q.split(/\s+/).length >= 4 || /\?\s*$/.test(q), pages = pageItems(q), tabs = tabItems(q), acts = q.length > 1 ? actionItems(q) : [];
+    if (sentence) return items.concat(close, [aiItem(), urlItem()], compact(tabs), recentItems(q, 3), pages, loose);
+    return items.concat(close, tabs, pages, acts, loose, recentItems(q, 3), [urlItem(), aiItem()]);
   }
 
   function refresh() {
@@ -372,7 +599,7 @@
     el.list.textContent = '';
     if (!S.items.length) {
       var em = document.createElement('div'); em.className = 'empty';
-      em.textContent = effective().mode === 'page' ? 'No page matches that.' : 'Type a URL, a question, or a page name.';
+      var em_m = effective().mode; em.textContent = em_m === 'page' ? 'No page matches that.' : em_m === 'action' ? 'No action matches that.' : 'Type a URL, a question, a page name, or a sum.';
       el.list.appendChild(em); return;
     }
     S.items.forEach(function (it, i) {
@@ -387,13 +614,18 @@
     var nodes = el.list.querySelectorAll('.item');
     nodes.forEach(function (n, i) { var on_ = i === S.sel; n.classList.toggle('sel', on_); n.setAttribute('aria-selected', String(on_)); if (on_ && scroll) n.scrollIntoView({ block: 'nearest' }); });
   }
-  function runItem(i, newTab) { var it = S.items[i]; if (it) it.run(newTab); }
+  function runItem(i, newTab) { var it = S.items[i]; if (!it) return; if (it.rec) remember(it.rec.k, it.rec.v); it.run(newTab); }
 
   function onKey(e) {
     if (e.isComposing) return;
     if (e.key === 'Escape') { e.preventDefault(); api.close(); return; }
     if (S.view === 'ai') {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); var t = el.input.value.trim(); if (t && !aiBusy) { el.input.value = ''; ask(t); } }
+      return;
+    }
+    if (e.key === 'Delete' && e.shiftKey) {
+      var cur = S.items[S.sel];
+      if (cur && cur.forget) { e.preventDefault(); forget(cur.forget.k, cur.forget.v); var keep = S.sel; refresh(); S.sel = Math.min(keep, S.items.length - 1); markSel(true); }
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -521,8 +753,9 @@
       el.layer.hidden = false;
       void el.layer.offsetWidth;
       el.layer.classList.add('on');
-      if (opts && typeof opts.query === 'string') el.input.value = opts.query;
-      if (S.view === 'ai' && aiHistory.length) showView('ai'); else showView('cmd');
+      var preset = !!(opts && typeof opts.query === 'string');
+      if (preset) { el.input.value = opts.query; S.mode = 'auto'; }   // a preset query always shows as a command
+      if (!preset && S.view === 'ai' && aiHistory.length) showView('ai'); else showView('cmd');
       el.input.focus(); el.input.select();
       if (el.log) el.log.scrollTop = el.log.scrollHeight;
     },

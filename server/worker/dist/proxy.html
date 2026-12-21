@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script>/* engine switch: GUST runs as its own page (gust.html); Scramjet is this page */
+  <script>/* engine switch: GUST runs as its own page (gust.html); Scramjet and Ultraviolet are this page */
 (function(){try{var p=new URLSearchParams(location.search);if(window.__SEAL_CHROME||p.get('chrome')==='1'){document.documentElement.setAttribute('data-no-loader','');return}var e=p.get('engine');
-if(e==='scramjet'||e==='gust')localStorage.setItem('seal.proxyEngine',e);
-if(localStorage.getItem('seal.proxyEngine')==='gust'&&e!=='scramjet'){
+if(e==='scramjet'||e==='ultraviolet'||e==='gust')localStorage.setItem('seal.proxyEngine',e);
+if(localStorage.getItem('seal.proxyEngine')==='gust'&&e!=='scramjet'&&e!=='ultraviolet'){
 var u=p.get('url');
 if(!u){try{var j=JSON.parse(sessionStorage.getItem('seal.tabs')||'null');if(j&&j.urls)u=j.urls[j.cur]||''}catch(x){}}
 location.replace('/gust.html'+(u?'?url='+encodeURIComponent(u):''));}
@@ -87,6 +87,7 @@ html.chrome,html.chrome body{background:transparent!important}
 html.chrome #view,html.chrome #status{display:none!important}
 @media (max-width:640px){.tab{flex-basis:140px}.tb{padding:0 6px}#b-home{display:none}}
 </style>
+  <link rel="stylesheet" href="/seal-anim.css">
 </head>
 <body>
 
@@ -114,6 +115,7 @@ html.chrome #view,html.chrome #status{display:none!important}
   <button class="tb-btn" id="b-tools" title="GUST tools" aria-label="GUST tools" data-ic="ellipsis"></button>
   <div class="eng" id="eng" role="group" aria-label="Proxy engine" title="Switch proxy engine (the current page reopens in the other one)">
     <button type="button" data-eng="scramjet">Scramjet</button>
+    <button type="button" data-eng="ultraviolet">Ultraviolet</button>
     <button type="button" data-eng="gust">GUST</button>
   </div>
 </div>
@@ -125,7 +127,7 @@ html.chrome #view,html.chrome #status{display:none!important}
       <div class="hero-bg"><div class="hex-grid"></div></div>
       <div class="hero-content">
         <h1 class="hero-title">The open web, right here.</h1>
-        <p class="hero-sub">Type an address or a search. Pages load through Scramjet or GUST (switch any time with the toggle in the toolbar), with nothing to install.</p>
+        <p class="hero-sub">Type an address or a search. Pages load through Scramjet, Ultraviolet or GUST (switch any time with the toggle in the toolbar), with nothing to install.</p>
         <form class="search" id="home-form">
           <input id="home-input" type="text" placeholder="Search or enter a URL" autocomplete="off" autocapitalize="off" spellcheck="false">
           <button class="btn-cta" type="submit">Go</button>
@@ -147,9 +149,11 @@ html.chrome #view,html.chrome #status{display:none!important}
   <div class="modal">
     <button class="modal-close" id="close-settings" data-ic="x"></button>
     <h2>Settings</h2>
-    <label class="field-label">Wisp server</label>
-    <input type="text" id="s-wisp" placeholder="wss://your-wisp-server/" spellcheck="false">
-    <p class="modal-note">The tunnel your requests travel through. A browser can't open arbitrary connections on its own, so this must point at a Wisp server you trust, ideally one you host yourself.</p>
+    <label class="field-label">Server</label>
+    <select id="s-server"></select>
+    <input type="text" id="s-wisp" placeholder="wss://your-wisp-server/" spellcheck="false" style="margin-top:8px">
+    <button class="btn-ghost" type="button" id="s-test" style="margin-top:8px">Test all servers</button>
+    <p class="modal-note" id="s-note">The tunnel your requests travel through. A browser can't open arbitrary connections on its own, so this must point at a server you trust. <b>Auto</b> picks the fastest Wisp server each session. Bare servers only work with Ultraviolet; Scramjet keeps using the last Wisp server.</p>
     <label class="field-label">Search engine</label>
     <select id="s-engine"></select>
     <button class="btn-primary" id="s-save">Save</button>
@@ -161,8 +165,12 @@ html.chrome #view,html.chrome #status{display:none!important}
 <!-- Scramjet core + controller (served from /scramjet and /controller; the service worker is /sw.js) -->
 <script src="/scramjet/scramjet.js"></script>
 <script src="/controller/controller.api.js"></script>
+<!-- Ultraviolet (config + bundle are shared with /uv-sw.js, the service worker, scope /~/uv/) -->
+<script src="/uv/uv.bundle.js"></script>
+<script src="/uv/uv.config.js"></script>
 <script type="module">
 import { LibcurlClient } from '/libcurl/index.mjs';
+import { BareMuxConnection } from '/baremux/index.mjs';
 
 /* ═══ Icons (Lucide paths) ═══ */
 const IC={
@@ -189,7 +197,41 @@ const ENGINES={'DuckDuckGo':'https://html.duckduckgo.com/html/?q=%s','Brave':'ht
 // Served by dev-server.mjs on this machine? Then its own /wisp/ is the default tunnel; otherwise the public one.
 const LOCAL=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const DEFAULT_WISP=LOCAL?(location.protocol==='https:'?'wss://':'ws://')+location.host+'/wisp/':'wss://wisp.mercurywork.shop/';
-let wisp=store.get('seal.wisp',DEFAULT_WISP), engine=store.get('seal.engine','DuckDuckGo');
+/* ═══ Servers: public Wisp (Scramjet + Ultraviolet) and Bare (Ultraviolet only) tunnels ═══ */
+const WISP_SERVERS=['wss://wisp.freewisp.org/','wss://definitelyscience.com/wisp/','wss://mages.io/wisp/','wss://wisp.terbiumon.top/wisp/','wss://lichology.com/wisp/','wss://english.algebra.teacher.vocabulary.homework.forwardersoft.com/wisp/','wss://motor-cycle-part.org/wisp/','wss://nebulaproxy.io/wisp/','wss://anura.pro/','wss://invisiproxy.com/wisp/'];
+const BARE_SERVERS=['https://definitelyscience.com/bare/','https://mages.io/bare/','https://lichology.com/bare/'];
+const hostOf=u=>{try{return new URL(u).host+(new URL(u).pathname.replace(/\/$/,''))}catch(e){return u}};
+let wisp=store.get('seal.wisp',DEFAULT_WISP), server=store.get('seal.server','custom'), engine=store.get('seal.engine','DuckDuckGo');
+let bare='';   // set when a Bare server is the active one (Ultraviolet only)
+// which proxy engine this page uses for new navigations: 'scramjet' or 'ultraviolet' (GUST is its own page)
+let proxyEng=store.get('seal.proxyEngine','scramjet')==='ultraviolet'?'ultraviolet':'scramjet';
+
+// time to reach a server in ms, or null if it fails/times out
+function probe(url,ms=5000){
+  return new Promise(res=>{
+    const t0=performance.now(); let done=false;
+    const end=v=>{ if(done) return; done=true; clearTimeout(tm); try{ws&&ws.close()}catch(e){} res(v); };
+    const tm=setTimeout(()=>end(null),ms); let ws=null;
+    if(/^wss?:/i.test(url)){ try{ ws=new WebSocket(url); ws.onopen=()=>end(Math.round(performance.now()-t0)); ws.onerror=()=>end(null); }catch(e){ end(null) } }
+    else fetch(url,{cache:'no-store'}).then(r=>end(r.ok||r.status<500?Math.round(performance.now()-t0):null),()=>end(null));
+  });
+}
+// the first Wisp server to answer wins (remembered for this tab session)
+async function pickFastest(){
+  try{ const c=sessionStorage.getItem('seal.autoWisp'); if(c&&WISP_SERVERS.includes(c)) return c; }catch(e){}
+  const win=await new Promise(res=>{ let n=WISP_SERVERS.length; WISP_SERVERS.forEach(u=>probe(u,4000).then(v=>{ if(v!=null) res(u); else if(--n===0) res(null); })); });
+  if(win){ try{ sessionStorage.setItem('seal.autoWisp',win) }catch(e){} }
+  return win;
+}
+// settle which tunnel is in use: sets `wisp` (Scramjet, and Ultraviolet unless a Bare server is chosen) and `bare`
+async function resolveServer(){
+  bare='';
+  if(server==='auto'){ const u=await pickFastest(); if(u) wisp=u; }
+  else if(BARE_SERVERS.includes(server)) bare=server;
+  else if(WISP_SERVERS.includes(server)) wisp=server;
+  else wisp=store.get('seal.wisp',DEFAULT_WISP);
+}
+const uvTransport=()=>bare?['/baremod/index.mjs',[bare]]:['/libcurl-bare/index.mjs',[{wisp}]];
 
 /* ═══ Scramjet bootstrap ═══ */
 const view=$('#view'), statusEl=$('#status');
@@ -206,6 +248,7 @@ function startScramjet(){
     await navigator.serviceWorker.ready;
     const sw=reg.active||(await navigator.serviceWorker.getRegistration('/'))?.active;
     if(!sw) throw new Error('The service worker did not activate. Reload the page and try again.');
+    await resolveServer();
     const transport=new LibcurlClient({wisp});
     controller=new $scramjetController.Controller({serviceworker:sw,transport});
     await controller.wait();
@@ -214,6 +257,30 @@ function startScramjet(){
   controllerReady.catch(()=>{controllerReady=null});
   return controllerReady;
 }
+
+/* ═══ Ultraviolet bootstrap: its own service worker (scope /~/uv/) + a bare-mux transport (libcurl over Wisp) ═══ */
+let bareMux=null, uvReady=null;
+function startUV(){
+  if(uvReady) return uvReady;
+  uvReady=(async()=>{
+    if(!('serviceWorker' in navigator)) throw new Error('This browser has no service worker support, or the page is not served over https (or localhost). [secure='+window.isSecureContext+', framed='+(window!==window.top)+', page='+location.href+']');
+    if(typeof Ultraviolet==='undefined'||!self.__uv$config) throw new Error('The Ultraviolet files did not load (/uv/uv.bundle.js, /uv/uv.config.js).');
+    const reg=await navigator.serviceWorker.register('/uv-sw.js',{scope:self.__uv$config.prefix});
+    // wait for THIS worker to be active (navigator.serviceWorker.ready would report the page's own, the Scramjet one)
+    const w=reg.installing||reg.waiting||reg.active;
+    if(w&&w.state!=='activated') await new Promise((ok,no)=>{
+      const f=()=>{ if(w.state==='activated') ok(); else if(w.state==='redundant') no(new Error('The Ultraviolet service worker failed to install. Reload the page and try again.')); };
+      w.addEventListener('statechange',f); f();
+    });
+    await resolveServer();
+    bareMux=new BareMuxConnection('/baremux/worker.js');
+    await bareMux.setTransport(...uvTransport());
+    return true;
+  })();
+  uvReady.catch(()=>{uvReady=null});
+  return uvReady;
+}
+const startEngine=e=>e==='ultraviolet'?startUV():startScramjet();
 
 /* ═══ Tabs ═══ */
 const tabsEl=$('#tabs'), newTabBtn=$('#new-tab'), addr=$('#addr'), bar=$('#bar'), home=$('#home');
@@ -229,6 +296,7 @@ function normalize(input){
 
 // The proxied frame lives on our origin at /~/sj/<encoded url>; turn that back into the real address.
 function realUrl(tab){
+  if(tab.eng==='ultraviolet') return realUrlUV(tab);
   try{
     const w=tab.el.contentWindow, pre=tab.frame&&tab.frame.prefix; if(!w||!pre) return tab.url;
     const loc=w.location; if(loc.origin!==location.origin||!loc.pathname.startsWith(pre)) return tab.url;
@@ -239,19 +307,33 @@ function realUrl(tab){
   }catch(e){return tab.url}
 }
 
-function makeTab(url){
+// Ultraviolet frames live at /~/uv/<xor-encoded url>
+function realUrlUV(tab){
+  try{
+    const w=tab.el.contentWindow, pre=self.__uv$config.prefix; if(!w) return tab.url;
+    const loc=w.location; if(loc.origin!==location.origin||!loc.pathname.startsWith(pre)) return tab.url;
+    return self.__uv$config.decodeUrl(loc.pathname.slice(pre.length)+loc.search+loc.hash);
+  }catch(e){return tab.url}
+}
+
+function makeFrame(t){
   const el=document.createElement('iframe');
   el.className='pframe'; el.setAttribute('allow','fullscreen; autoplay; clipboard-write'); el.title='Page';
+  el.addEventListener('load',()=>onFrameLoad(t));
+  return el;
+}
+
+function makeTab(url){
+  const t={id:nextId++,el:null,frame:null,eng:proxyEng,url:'',title:'New tab',icon:'',loading:false,tabEl:null};
+  const el=makeFrame(t); t.el=el;
   view.insertBefore(el,statusEl);
-  const t={id:nextId++,el,frame:null,url:'',title:'New tab',icon:'',loading:false,tabEl:null};
   const tabEl=document.createElement('div');
-  tabEl.className='tab'; tabEl.setAttribute('role','tab');
+  tabEl.className='tab sm-enter'; tabEl.setAttribute('role','tab');
   tabEl.innerHTML='<span class="tab-ic"></span><span class="tab-title"></span><button class="tab-x" title="Close tab" aria-label="Close tab"></button>';
   tabEl.querySelector('.tab-x').innerHTML=svg('x',14);
   tabEl.addEventListener('click',e=>{ if(e.target.closest('.tab-x')){closeTab(t);} else select(t); });
   tabEl.addEventListener('auxclick',e=>{ if(e.button===1){e.preventDefault();closeTab(t)} });
   tabsEl.insertBefore(tabEl,newTabBtn); t.tabEl=tabEl;
-  el.addEventListener('load',()=>onFrameLoad(t));
   tabs.push(t); renderTab(t);
   select(t);
   if(url) navigate(t,url);
@@ -299,9 +381,19 @@ async function navigate(t,input){
   if(t===cur){ home.classList.remove('show'); t.el.classList.add('active'); addr.value=url; icoAddr(t); progress(true); }
   renderTab(t);
   try{
-    const c=await startScramjet(); hideStatus();
-    if(!t.frame) t.frame=c.createFrame(t.el);
-    t.frame.go(url);
+    // switching engines gives the tab a fresh frame: a page loaded by one engine can't be steered by the other
+    if(t.eng!==proxyEng){
+      const old=t.el, el=makeFrame(t); el.className=old.className;
+      old.replaceWith(el); t.el=el; t.frame=null; t.eng=proxyEng;
+    }
+    if(proxyEng==='ultraviolet'){
+      await startUV(); hideStatus();
+      t.el.src=self.__uv$config.prefix+self.__uv$config.encodeUrl(url);
+    } else {
+      const c=await startScramjet(); hideStatus();
+      if(!t.frame) t.frame=c.createFrame(t.el);
+      t.frame.go(url);
+    }
   }catch(e){
     t.loading=false; renderTab(t); if(t===cur) progress(false);
     showStatus('Could not start the proxy','<code></code>');
@@ -311,7 +403,8 @@ async function navigate(t,input){
 }
 
 function onFrameLoad(t){
-  if(!t.frame) return;
+  if(t.eng==='ultraviolet'){ const src=t.el.getAttribute('src'); if(!src||src==='about:blank') return; }
+  else if(!t.frame) return;
   t.loading=false;
   try{
     const d=t.el.contentDocument;
@@ -327,9 +420,8 @@ function onFrameLoad(t){
 
 // Pages change their address without a full load (pushState, hash links): keep the address bar in step.
 setInterval(()=>{
-  if(!controller) return;
   for(const t of tabs){
-    if(!t.frame||t.loading) continue;
+    if(t.loading||(t.eng==='ultraviolet'?!t.url:!(controller&&t.frame))) continue;
     const u=realUrl(t);
     let changed=false;
     if(u&&u!==t.url){ t.url=u; changed=true; }
@@ -346,44 +438,87 @@ $('#addr-form').onsubmit=e=>{e.preventDefault(); navigate(cur,addr.value); addr.
 $('#home-form').onsubmit=e=>{e.preventDefault(); navigate(cur,$('#home-input').value); $('#home-input').value=''};
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>navigate(cur,a.dataset.go));
 addr.onfocus=()=>addr.select();
-$('#b-back').onclick=()=>{ if(cur.frame) cur.frame.back(); };
-$('#b-fwd').onclick=()=>{ if(cur.frame) cur.frame.forward(); };
-$('#b-reload').onclick=()=>{ if(!cur.url) return; if(cur.frame){ cur.loading=true; renderTab(cur); progress(true); cur.frame.reload(); } else navigate(cur,cur.url); };
+const uvHist=(t,fn)=>{ try{ t.el.contentWindow.history[fn]() }catch(e){} };
+$('#b-back').onclick=()=>{ if(cur.eng==='ultraviolet') uvHist(cur,'back'); else if(cur.frame) cur.frame.back(); };
+$('#b-fwd').onclick=()=>{ if(cur.eng==='ultraviolet') uvHist(cur,'forward'); else if(cur.frame) cur.frame.forward(); };
+$('#b-reload').onclick=()=>{
+  if(!cur.url) return;
+  if(cur.eng!==proxyEng) return navigate(cur,cur.url);   // engine changed since this tab loaded: reopen it in the new one
+  if(cur.eng==='ultraviolet'){ cur.loading=true; renderTab(cur); progress(true); try{ cur.el.contentWindow.location.reload() }catch(e){ navigate(cur,cur.url) } }
+  else if(cur.frame){ cur.loading=true; renderTab(cur); progress(true); cur.frame.reload(); }
+  else navigate(cur,cur.url);
+};
 // "home" = a fresh new-tab page in this tab; the page behind it stays loaded until you navigate
-$('#b-home').onclick=()=>{ cur.url=''; cur.title='New tab'; cur.icon=''; cur.loading=false; if(cur.frame) cur.el.src='about:blank'; renderTab(cur); select(cur); $('#home-input').focus(); saveSession(); };
+$('#b-home').onclick=()=>{ cur.url=''; cur.title='New tab'; cur.icon=''; cur.loading=false; if(cur.frame||cur.eng==='ultraviolet') cur.el.src='about:blank'; renderTab(cur); select(cur); $('#home-input').focus(); saveSession(); };
 addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='l'){ e.preventDefault(); addr.focus(); }
   if(e.altKey&&e.key==='ArrowLeft'){ e.preventDefault(); $('#b-back').click(); }
   if(e.altKey&&e.key==='ArrowRight'){ e.preventDefault(); $('#b-fwd').click(); }
 });
 
-/* engine toggle: Scramjet is this page; GUST is gust.html, opened with the current address */
+/* engine toggle: Scramjet and Ultraviolet are this page (the current tab reopens in the chosen one); GUST is gust.html */
 const gustUrl=u=>'/gust.html'+(u?'?url='+encodeURIComponent(u):'');
-document.querySelectorAll('#eng button').forEach(b=>{
-  b.classList.toggle('on',b.dataset.eng==='scramjet');
+const engBtns=document.querySelectorAll('#eng button');
+const markEng=()=>engBtns.forEach(b=>b.classList.toggle('on',b.dataset.eng===proxyEng));
+markEng();
+engBtns.forEach(b=>{
   b.onclick=()=>{
-    if(b.dataset.eng==='scramjet') return;
-    store.set('seal.proxyEngine','gust');
-    location.href=gustUrl(cur&&cur.url);
+    const e=b.dataset.eng;
+    if(e==='gust'){ store.set('seal.proxyEngine','gust'); location.href=gustUrl(cur&&cur.url); return; }
+    if(e===proxyEng) return;
+    proxyEng=e; store.set('seal.proxyEngine',e); markEng();
+    startEngine(e).catch(()=>{});
+    if(cur&&cur.url) navigate(cur,cur.url);
   };
 });
 /* settings */
 const eng=$('#s-engine'); Object.keys(ENGINES).forEach(k=>eng.add(new Option(k,k)));
 const dlg=$('#settings');
-$('#open-settings').onclick=()=>{$('#s-wisp').value=wisp; eng.value=engine; dlg.classList.remove('hidden')};
+const srv=$('#s-server'), wispIn=$('#s-wisp'), lat={};
+function fillServers(){
+  const cur=srv.value||server; srv.innerHTML='';
+  const opt=(v,l,g)=>{ const o=new Option(l,v); g.appendChild(o); };
+  const g0=document.createElement('optgroup'); g0.label='Choose for me';
+  opt('auto','Auto (fastest Wisp)',g0); opt('custom','Custom Wisp URL…',g0); srv.appendChild(g0);
+  const lab=u=>hostOf(u)+(u in lat?(lat[u]==null?'  ✕ down':'  '+lat[u]+' ms'):'');
+  const g1=document.createElement('optgroup'); g1.label='Wisp (Scramjet + Ultraviolet)';
+  WISP_SERVERS.forEach(u=>opt(u,lab(u),g1)); srv.appendChild(g1);
+  const g2=document.createElement('optgroup'); g2.label='Bare (Ultraviolet only)';
+  BARE_SERVERS.forEach(u=>opt(u,lab(u),g2)); srv.appendChild(g2);
+  srv.value=cur; if(srv.value!==cur) srv.value='custom';
+  wispIn.style.display=srv.value==='custom'?'':'none';
+}
+srv.onchange=()=>{ wispIn.style.display=srv.value==='custom'?'':'none'; };
+$('#s-test').onclick=async()=>{
+  const b=$('#s-test'); b.disabled=true; b.textContent='Testing…';
+  await Promise.all([...WISP_SERVERS,...BARE_SERVERS].map(async u=>{ lat[u]=await probe(u,5000); fillServers(); }));
+  b.disabled=false; b.textContent='Test all servers';
+};
+$('#open-settings').onclick=()=>{ srv.value=server; wispIn.value=store.get('seal.wisp',DEFAULT_WISP); fillServers(); eng.value=engine; dlg.classList.remove('hidden') };
 const closeDlg=()=>dlg.classList.add('hidden');
 $('#close-settings').onclick=closeDlg; dlg.onclick=e=>{if(e.target===dlg) closeDlg()};
-$('#s-save').onclick=()=>{
-  wisp=$('#s-wisp').value.trim()||wisp; engine=eng.value;
-  store.set('seal.wisp',wisp); store.set('seal.engine',engine);
-  if(controller) controller.setTransport(new LibcurlClient({wisp}));
+$('#s-save').onclick=async()=>{
+  server=srv.value; engine=eng.value;
+  if(server==='custom'){ const v=wispIn.value.trim(); if(v) store.set('seal.wisp',v); }
+  store.set('seal.server',server); store.set('seal.engine',engine);
+  try{ sessionStorage.removeItem('seal.autoWisp') }catch(e){}
   closeDlg();
+  // apply to whatever is already running
+  if(controller||bareMux){
+    await resolveServer();
+    if(controller) controller.setTransport(new LibcurlClient({wisp}));
+    if(bareMux) bareMux.setTransport(...uvTransport()).catch(()=>{});
+  }
 };
 
 /* ═══ Start: restore tabs (or open ?url=…), then warm the proxy up in the background ═══ */
 const CHROME=!!window.__SEAL_CHROME||new URLSearchParams(location.search).get('chrome')==='1';
 /* command bar hook (js/cmdbar.js): open an address in the current tab, or in a fresh one */
-if(!CHROME) window.__sealProxy={ go:(u,newTab)=>{ if(newTab||!cur) makeTab(u); else navigate(cur,u); } };
+if(!CHROME) window.__sealProxy={ go:(u,newTab)=>{ if(newTab||!cur) makeTab(u); else navigate(cur,u); },
+  // used by the command bar (js/cmdbar.js)
+  tabs:()=>tabs.map(t=>({title:t.title,url:t.url,active:t===cur,go:()=>select(t)})),
+  state:()=>({url:cur?cur.url:''}),
+  newTab:()=>makeTab(), closeTab:()=>{ if(cur) closeTab(cur) }, reload:()=>$('#b-reload').click() };
 
 /* ═══ Chrome mode: this page is the toolbar of gust.html (the GUST engine), which it drives directly ═══ */
 function initChrome(){
@@ -425,14 +560,14 @@ function initChrome(){
   $('#b-home').onclick=()=>{ const g=G(); if(g) g.home(); };
   $('#open-settings').onclick=()=>{ const g=G(); if(g) g.click('settingsBtn'); };
 
-  // engine toggle: Scramjet reopens the current page in proxy.html (top level)
+  // engine toggle: Scramjet / Ultraviolet reopen the current page in proxy.html (top level)
   document.querySelectorAll('#eng button').forEach(b=>{
     b.classList.toggle('on',b.dataset.eng==='gust');
     b.onclick=()=>{
-      if(b.dataset.eng!=='scramjet') return;
-      store.set('seal.proxyEngine','scramjet');
+      const e=b.dataset.eng; if(e==='gust') return;
+      store.set('seal.proxyEngine',e);
       const g=G(), u=g?g.state().url:'';
-      top.location.href='/proxy.html?engine=scramjet'+(u?'&url='+encodeURIComponent(u):'');
+      top.location.href='/proxy.html?engine='+e+(u?'&url='+encodeURIComponent(u):'');
     };
   });
 
@@ -468,7 +603,7 @@ else if(saved&&saved.urls&&saved.urls.length){
   const t=tabs[saved.cur]; if(t) select(t);
 }
 else makeTab();
-startScramjet().catch(()=>{});
+startEngine(proxyEng).catch(()=>{});
 }
 </script>
 </body>

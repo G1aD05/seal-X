@@ -1247,6 +1247,9 @@ function buildSettingsModal() {
           Auto-play sounds people send me (skips the confirmation prompt)
         </label>
         <p class="admin-hint">This only affects your own browser — no one else can turn this on for you.</p>
+        <div class="admin-divider"></div>
+        <a class="btn-ghost" href="backup.html">Back up or restore your data</a>
+        <a class="btn-ghost" href="panic.html">Set up the panic key</a>
       </div>
     </div>
   `;

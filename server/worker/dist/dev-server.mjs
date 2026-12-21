@@ -78,7 +78,18 @@ const server = http.createServer((req, res) => {
   const file = resolveFile(req.url);
   if (!file) { res.writeHead(400).end("Bad request"); return done(400); }
   fs.stat(file, (err, st) => {
-    if (err || !st.isFile()) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found"); return done(404); }
+    if (err || !st.isFile()) {
+      // Serve the styled 404 page to browsers that asked for a page; plain text for everything else.
+      const nf = path.join(root, "404.html");
+      const wantsHtml = (req.headers.accept || "").includes("text/html") && fs.existsSync(nf);
+      if (wantsHtml) {
+        res.writeHead(404, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+        if (req.method === "HEAD") res.end(); else fs.createReadStream(nf).pipe(res);
+        return done(404);
+      }
+      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
+      return done(404);
+    }
     res.writeHead(200, {
       "Content-Type": TYPES[path.extname(file).toLowerCase()] || "application/octet-stream",
       "Content-Length": st.size,

@@ -182,6 +182,10 @@ h1, h2, h3 { font-weight: 600; }
 .btn-primary:hover:not(:disabled), .btn-cta:hover, .btn-orange:hover { background: #f8b6d7; transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--sv-lilac); filter: none; }
 .btn-primary:active:not(:disabled), .btn-cta:active, .btn-orange:active { transform: translate(3px,3px); box-shadow: 0 0 0 var(--sv-lilac); background: var(--sv-pink); filter: none; }
 .btn-primary:disabled { background: var(--sv-pink); opacity: .45; box-shadow: none; }
+/* sticker buttons: shift and shadow must tween together on the same clock, or the shadow seems to travel with the button */
+.btn-primary, .btn-cta, .btn-orange {
+  transition: transform .14s var(--ease, cubic-bezier(.22,1,.36,1)), box-shadow .14s var(--ease, cubic-bezier(.22,1,.36,1)), background-color .15s ease, border-color .15s ease, opacity .18s ease;
+}
 :root[data-theme="light"] .btn-primary, :root[data-theme="light"] .btn-cta { box-shadow: 3px 3px 0 #2a1233; }
 :root[data-theme="light"] .btn-primary:hover:not(:disabled), :root[data-theme="light"] .btn-cta:hover { box-shadow: 4px 4px 0 #2a1233; }
 .btn-ghost, .cloak-btn, .btn-cta-secondary,
