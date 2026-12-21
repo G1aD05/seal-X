@@ -66,10 +66,13 @@
   font-family: inherit; color: var(--dc-text); background: var(--dc-input);
   border: 1px solid transparent; box-shadow: none; border-radius: 4px;
 }
-.dc-app ::-webkit-scrollbar { width: 8px; height: 8px; }
-.dc-app ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--dc-text) 20%, transparent); border-radius: 4px; }
-.dc-app ::-webkit-scrollbar-track { background: transparent; }
-.dc-app * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--dc-text) 25%, transparent) transparent; }
+/* the :root prefix outranks the site-wide scrollbar theme in severe.css */
+:root:root:root:root .dc-app ::-webkit-scrollbar { width: 8px; height: 8px; }
+:root:root:root:root .dc-app ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--dc-text) 20%, transparent); background-clip: border-box; border: 0; border-radius: 4px; min-height: 0; min-width: 0; }
+:root:root:root:root .dc-app ::-webkit-scrollbar-thumb:hover, :root:root:root:root .dc-app ::-webkit-scrollbar-thumb:active { background: color-mix(in srgb, var(--dc-text) 20%, transparent); background-clip: border-box; }
+:root:root:root:root .dc-app ::-webkit-scrollbar-track { background: transparent; }
+:root:root:root:root .dc-app ::-webkit-scrollbar-button { display: none; }
+:root:root:root:root .dc-app * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--dc-text) 25%, transparent) transparent; }
 .dock { z-index: 120; }
 
 /* ── server rail ─────────────────────────────────────────────── */
@@ -562,3 +565,60 @@
 @media (prefers-reduced-motion: reduce) {
   .dc-overlay, .dc-modal, .dc-toast { animation: none; }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   SEVERE look for the chat page: cream / pink / lilac instead of the Discord greys.
+   Only the --dc-* tokens (and a few type tweaks) change, so the layout above is untouched.
+   Skipped while a holiday theme takeover (data-site-theme) is active, as in severe.css.
+═══════════════════════════════════════════════════════════════ */
+:root:root:not([data-theme="light"]):not([data-site-theme]) .dc-app,
+:root:root:not([data-theme="light"]):not([data-site-theme]) .dc-overlay,
+:root:root:not([data-theme="light"]):not([data-site-theme]) .dc-pop {
+  --dc-rail:    #0a070e;
+  --dc-side:    #150f1b;
+  --dc-side-2:  #0e0a12;
+  --dc-main:    #181120;
+  --dc-input:   #1e1727;
+  --dc-hover:   rgba(197, 139, 234, 0.12);
+  --dc-active:  rgba(197, 139, 234, 0.22);
+  --dc-line:    rgba(255, 240, 207, 0.09);
+  --dc-text:    #fff0cf;
+  --dc-text-2:  #d0c0cd;
+  --dc-text-3:  #a592af;
+  --dc-brand:   #a24fd6;
+  --dc-brand-2: #8a3cc0;
+  --dc-green:   #2f9d63;
+  --dc-red:     #e0485f;
+  --dc-pop:     #1e1727;
+  --dc-mention-bg: rgba(244, 155, 200, 0.22);
+  --dc-mention-hi: rgba(255, 210, 122, 0.12);
+  --dc-pop-shadow: 4px 4px 0 rgba(197, 139, 234, 0.30);
+}
+:root:root[data-theme="light"]:not([data-site-theme]) .dc-app,
+:root:root[data-theme="light"]:not([data-site-theme]) .dc-overlay,
+:root:root[data-theme="light"]:not([data-site-theme]) .dc-pop {
+  --dc-rail:    #f0d398;
+  --dc-side:    #f9e4b4;
+  --dc-side-2:  #f0d398;
+  --dc-main:    #fff9ea;
+  --dc-input:   #fff0cf;
+  --dc-hover:   rgba(42, 18, 51, 0.07);
+  --dc-active:  rgba(42, 18, 51, 0.14);
+  --dc-line:    rgba(42, 18, 51, 0.13);
+  --dc-text:    #2a1233;
+  --dc-text-2:  #5d3f6b;
+  --dc-text-3:  #7d6089;
+  --dc-brand:   #8a2fbf;
+  --dc-brand-2: #72269c;
+  --dc-green:   #17794a;
+  --dc-red:     #c4264a;
+  --dc-pop:     #fff9ea;
+  --dc-mention-bg: rgba(244, 155, 200, 0.40);
+  --dc-mention-hi: rgba(168, 101, 10, 0.14);
+  --dc-pop-shadow: 4px 4px 0 rgba(197, 139, 234, 0.55);
+}
+:root:root:not([data-site-theme]) .dc-app { font-family: var(--font-display, 'Bricolage Grotesque', system-ui, sans-serif); }
+:root:root:not([data-site-theme]) .dc-side-title,
+:root:root:not([data-site-theme]) .dc-welcome h2 { font-family: var(--font-serif, 'Fraunces', Georgia, serif); font-style: italic; font-weight: 700; }
+:root:root:not([data-site-theme]) .dc-rail-home img { width: 30px; height: 30px; object-fit: contain; border-radius: 0; }
+:root:root:not([data-site-theme]) .dc-input-row:focus-within { box-shadow: 3px 3px 0 var(--sv-lilac, #c58bea); }

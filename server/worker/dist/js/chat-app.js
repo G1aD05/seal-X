@@ -571,7 +571,7 @@
     }
     iconEl.textContent = symbol;
     title.textContent = heading;
-    document.title = `${symbol}${heading}${srv ? ' | ' + srv.name : ''} — Seal Chat`;
+    document.title = `${symbol}${heading}${srv ? ' | ' + srv.name : ''} — Severe Chat`;
     $('head-invite').classList.toggle('hidden', !(srv && signedIn()));
 
     const w = $('chat-empty');
@@ -1213,7 +1213,7 @@
       h('div', { class: 'dc-field' }, h('label', { class: 'dc-label', text: 'Expire after' }), expSel),
       h('div', { class: 'dc-field' }, h('label', { class: 'dc-label', text: 'Max uses' }), useSel)),
       h('div', {}, genBtn), lmsg, links,
-      h('p', { class: 'dc-hint', text: 'Anyone with a link who has a Seal account can join until it expires or runs out.' }));
+      h('p', { class: 'dc-hint', text: 'Anyone with a link who has a Severe account can join until it expires or runs out.' }));
     m.foot.append(h('button', { type: 'button', class: 'dc-btn primary', text: 'Done', onclick: () => m.close() }));
     userIn.focus();
     refreshLinks();
