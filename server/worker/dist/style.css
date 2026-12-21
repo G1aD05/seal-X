@@ -3232,7 +3232,6 @@ html[data-site-theme="christmas"] .t7-snow-top {
 .t7-spot-tag { font-size: 10px; letter-spacing: 0.14em; font-weight: 700; color: var(--accent); }
 .shop-price-was { opacity: 0.55; }
 .admin-tab[data-tab="t7"], .admin-group[data-group="t7"] { --tier-color: #ff6b9d; }
-.admin-tab[data-tab="ts"], .admin-group[data-group="ts"] { --tier-color: #e11d48; }
 /* ── Severity (Tier 9) name: yellow-to-blue neon with a soft pulsing glow ─────── */
 .tier9-name {
   --t7-a: #ca8a04; --t7-b: #1d4ed8;
@@ -3277,21 +3276,6 @@ html[data-site-theme="christmas"] .t7-snow-top {
 .tier8-name { color: #0f766e !important; font-weight: 600; }
 :root[data-theme="dark"] .tier8-name { color: #2dd4bf !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tier8-name { color: #2dd4bf !important; } }
-
-/* Tsundere name: pink fading into red. Static gradient, deliberately plainer than
-   Severity's animated neon so the two don't compete for attention. */
-.tsundere-name {
-  --ts-a: #ec4899; --ts-b: #dc2626;
-  background: linear-gradient(90deg, var(--ts-a), var(--ts-b));
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent; color: transparent !important;
-  font-weight: 600;
-  text-shadow: none;
-}
-:root[data-theme="dark"] .tsundere-name { --ts-a: #f472b6; --ts-b: #f87171; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .tsundere-name { --ts-a: #f472b6; --ts-b: #f87171; }
-}
 
 /* Admin name glow: every admin tier below Severity gets a soft glow in its own colour.
    Deliberately plain next to Severity's animated gradient. */
