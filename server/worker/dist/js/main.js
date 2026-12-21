@@ -16,7 +16,6 @@ function sealTierClassFor(obj) {
   if (!obj) return '';
   if (obj.isTier9 || obj.authorIsTier9) return 'tier9-name';
   if (obj.isTier8 || obj.authorIsTier8) return 'tier8-name';
-  if (obj.isTsundere || obj.authorIsTsundere) return 'tsundere-name';
   if (obj.isTier7 || obj.authorIsTier7) return 'tier7-name';
   if (obj.isTier6 || obj.authorIsTier6) return 'tier6-name';
   if (obj.isOverseer || obj.authorIsOverseer) return 'overseer-name';
@@ -84,7 +83,7 @@ async function refreshUI() {
     $('user-info').classList.remove('hidden');
     $('auth-btn').classList.add('hidden');
     $('user-label').textContent = user;
-    $('user-label').classList.remove('tsundere-name', 'tier9-name', 'tier8-name', 'tier7-name', 'tier6-name', 'overseer-name', 'tier4-name', 'tier3-name', 'tier1-name', 'tier2-name');
+    $('user-label').classList.remove('tier9-name', 'tier8-name', 'tier7-name', 'tier6-name', 'overseer-name', 'tier4-name', 'tier3-name', 'tier1-name', 'tier2-name');
     const tierClass = sealTierClassFor(CURRENT_USER);
     if (tierClass) $('user-label').classList.add(tierClass);
     applyAvatarVisual($('user-avatar'), user, CURRENT_USER.avatarColor, CURRENT_USER.avatarImage, CURRENT_USER.avatarPosition, CURRENT_USER.ringImage);
@@ -358,8 +357,7 @@ const ADMIN_GROUPS = [
   { id: 't6', name: 'Frontman', sub: 'Owner controls',            color: '#22c55e', access: u => !!u.isTier6 },
   { id: 't7', name: 'Administrator+', sub: 'Frontman roles & School-safe',         color: '#ff9f43', access: u => !!u.isTier7 },
   { id: 't8', name: 'Goat', sub: 'Stock market',                   color: '#2dd4bf', access: u => !!u.isTier8 },
-  { id: 't9', name: 'Severity', sub: 'Events, moderation & more', color: '#ff6b9d', access: u => !!u.isTier9 },
-  { id: 'ts', name: 'Tsundere', sub: 'B-baka stuff',              color: '#e11d48', access: u => !!u.isTsundere }
+  { id: 't9', name: 'Severity', sub: 'Events, moderation & more', color: '#ff6b9d', access: u => !!u.isTier9 }
 ];
 // Order here = order inside each group. `kw` are extra search words.
 const ADMIN_SECTIONS = [
@@ -386,11 +384,6 @@ const ADMIN_SECTIONS = [
   { re: /^frontman\W+chat monitor/i, g: 't6', kw: 'messages dm read view rooms conversations' },
   { re: /^administrator\W+frontman access/i, g: 't7', kw: 'grant revoke temporary frontman expire hours promote' },
   { re: /^administrator\W+school-safe/i,      g: 't7', kw: 'school safe filter profanity swear words block chat usernames lockdown' },
-  { re: /^tsundere\W+gift/i,                  g: 'ts', kw: 'seals send currency flustered message' },
-  { re: /^tsundere\W+baka/i,                  g: 'ts', kw: 'reaction pop up troll screen' },
-  { re: /^tsundere\W+banner/i,                g: 'ts', kw: 'announcement site wide message flustered' },
-  { re: /^tsundere\W+goat/i,                  g: 'ts', kw: 'grant revoke promote market' },
-  { re: /^tsundere\W+reset code/i,            g: 'ts', kw: 'password protect code lock' },
   { re: /^severity\W+treasure chest/i,   g: 't9', kw: 'event chest click first seals win drop' },
   { re: /^severity\W+trivia/i,           g: 't9', kw: 'event question answer chat first correct win quiz' },
   { re: /^goat\W+market crash/i,         g: 't8', kw: 'event stocks prices boom crash cheaper pricier' },
@@ -529,7 +522,7 @@ function organizeAdminPanel() {
     ch.items.forEach(el => sec.appendChild(el));
     // The group header already says "Overseer", so drop the repeated prefix.
     const label = sec.querySelector('.field-label');
-    if (label) label.textContent = ch.title.replace(/^(overseer|administrator|goat|severity|tsundere)\W+/i, '');
+    if (label) label.textContent = ch.title.replace(/^(overseer|administrator|goat|severity)\W+/i, '');
     const body = ensureAdminGroup(gid).querySelector('.admin-group-body');
     body.appendChild(sec);
     // keep config order inside the group
@@ -610,7 +603,6 @@ function openAdmin() {
     if (CURRENT_USER.isTier4) setupTier4Tools();
     if (CURRENT_USER.isOverseer) setupOverseerTools();
     if (CURRENT_USER.isTier6) setupFrontmanTools();
-    if (CURRENT_USER.isTsundere) setupTsundereTools();
     if (CURRENT_USER.isTier7 && window.Tier7Admin) Tier7Admin.setup();
   }
   organizeAdminPanel();
@@ -641,7 +633,6 @@ async function loadAdminPanelData() {
     if (CURRENT_USER.isTier4) steps.push(refreshTier3Admins);
     if (CURRENT_USER.isOverseer) steps.push(refreshMaintenance, refreshOverseerPolls);
     if (CURRENT_USER.isTier6) steps.push(refreshAdminAbuse, refreshFrontmanGrants, refreshFrontmanChatRooms);
-    if (CURRENT_USER.isTsundere) steps.push(refreshTsundereGoatGrants);
   }
   for (const step of steps) {
     // Stop if the panel was closed or reopened while we were loading.
@@ -2492,7 +2483,7 @@ function renderAdminUsersTable() {
     const joined = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '\u2014';
     const viewerIsTier4 = !!(CURRENT_USER && CURRENT_USER.isTier4);
     const viewerIsOverseer = !!(CURRENT_USER && CURRENT_USER.isOverseer);
-    const tierLabel = (u.isTier9 ? 'Severity' : u.isTier8 ? 'Goat' : u.isTier7 ? 'Administrator+' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014') + (u.isTsundere ? ' \ud83d\udca2 Tsundere' : '');
+    const tierLabel = u.isTier9 ? 'Severity' : u.isTier8 ? 'Goat' : u.isTier7 ? 'Administrator+' : u.isTier6 ? 'Frontman' : u.isOverseer ? 'Overseer' : u.isTier4 ? 'Tier 4' : u.isTier3 ? 'Tier 3' : u.isTier1 ? 'Tier 1' : u.isTier2 ? 'Tier 2' : '\u2014';
 
     const actions = [];
     const btn = (action, label, cls) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-action="${action}" data-user="${escapeAdminAttr(u.username)}">${label}</button>`;
@@ -2910,173 +2901,6 @@ async function refreshEscalations() {
       } catch (ex) { alert(ex.message); }
     });
   });
-}
-
-// ── TSUNDERE: gift, baka, banner, grant/revoke Goat, self reset-code ──
-const TSUNDERE_GIFT_MESSAGES = [
-  "It's not like I wanted to give you these or anything, b-baka!",
-  "H-here. Don't get used to it.",
-  "I only did this because I had extra. Don't read into it!",
-  "Take it and don't say I never did anything for you.",
-  "This doesn't mean anything, okay?! Just... take the Seals."
-];
-
-function setupTsundereTools() {
-  const panel = $('tier3-panel');
-  if (!panel || $('ts-gift-username')) return;
-  const wrap = document.createElement('div');
-  wrap.innerHTML =
-    '<div class="admin-divider"></div>' +
-    '<label class="field-label">Tsundere \u2014 Gift</label>' +
-    '<p class="modal-subtitle" style="margin-bottom:12px;">Send someone Seals with a flustered preset message.</p>' +
-    '<div class="banner-row">' +
-    '<input type="text" id="ts-gift-username" placeholder="Username" style="flex:1">' +
-    '<input type="number" id="ts-gift-amount" placeholder="Amount" min="1" step="1" value="25" style="width:110px;">' +
-    '</div>' +
-    '<div class="banner-row" style="margin-top:8px;">' +
-    '<select id="ts-gift-message" style="flex:1">' + TSUNDERE_GIFT_MESSAGES.map(msg => `<option value="${esc(msg)}">${esc(msg)}</option>`).join('') + '<option value="">(random)</option></select>' +
-    '<button class="btn-primary" style="width:auto;" id="ts-gift-btn" type="button">Gift</button>' +
-    '</div>' +
-    '<p class="form-error hidden" id="ts-gift-error" style="margin:10px 0;"></p>' +
-
-    '<div class="admin-divider"></div>' +
-    '<label class="field-label">Tsundere \u2014 Baka</label>' +
-    '<p class="modal-subtitle" style="margin-bottom:12px;">Pop a harmless \u201cB-baka!\u201d reaction on someone\u2019s screen. Cosmetic only.</p>' +
-    '<div class="banner-row">' +
-    '<input type="text" id="ts-baka-username" placeholder="Username" style="flex:1">' +
-    '<button class="btn-primary" style="width:auto;" id="ts-baka-btn" type="button">Send</button>' +
-    '</div>' +
-    '<p class="form-error hidden" id="ts-baka-error" style="margin:10px 0;"></p>' +
-
-    '<div class="admin-divider"></div>' +
-    '<label class="field-label">Tsundere \u2014 Banner</label>' +
-    '<p class="modal-subtitle" style="margin-bottom:12px;">Post a flustered site-wide announcement.</p>' +
-    '<div class="banner-row">' +
-    '<input type="text" id="ts-banner-text" placeholder="It\u2019s not like I made this for you..." style="flex:1">' +
-    '<button class="btn-primary" style="width:auto;" id="ts-banner-btn" type="button">Post</button>' +
-    '</div>' +
-    '<p class="form-error hidden" id="ts-banner-error" style="margin:10px 0;"></p>' +
-
-    '<div class="admin-divider"></div>' +
-    '<label class="field-label">Tsundere \u2014 Goat</label>' +
-    '<p class="modal-subtitle" style="margin-bottom:12px;">Grant or revoke Goat (Tier 8).</p>' +
-    '<div class="banner-row">' +
-    '<input type="text" id="ts-goat-username" placeholder="Username" style="flex:1">' +
-    '<button class="btn-primary" style="width:auto;" id="ts-goat-btn" type="button">Grant</button>' +
-    '</div>' +
-    '<p class="form-error hidden" id="ts-goat-error" style="margin-bottom:10px;"></p>' +
-    '<div id="ts-goat-list" class="granted-user-list"></div>' +
-
-    '<div class="admin-divider"></div>' +
-    '<label class="field-label">Tsundere \u2014 Reset Code</label>' +
-    '<p class="modal-subtitle" style="margin-bottom:12px;">Set a code of your own choosing. Once set, an admin can\u2019t force-reset your password without it. If you forget it, you can still recover your account the normal way \u2014 this only blocks an admin-initiated reset.</p>' +
-    '<div class="banner-row">' +
-    '<input type="password" id="ts-code-input" placeholder="New code (min 6 characters)" style="flex:1">' +
-    '<button class="btn-primary" style="width:auto;" id="ts-code-btn" type="button">Set</button>' +
-    '<button class="chip-btn" id="ts-code-clear-btn" type="button">Clear</button>' +
-    '</div>' +
-    '<p class="form-error hidden" id="ts-code-error" style="margin-top:10px;"></p>' +
-    '<p class="form-success hidden" id="ts-code-success" style="margin-top:10px;"></p>';
-  panel.appendChild(wrap);
-
-  $('ts-gift-btn').addEventListener('click', async () => {
-    const err = $('ts-gift-error'); err.classList.add('hidden');
-    const username = $('ts-gift-username').value.trim();
-    const amount = Number($('ts-gift-amount').value) || 25;
-    const message = $('ts-gift-message').value || undefined;
-    if (!username) return;
-    try {
-      await API.tsundereGift(username, amount, message);
-      $('ts-gift-username').value = '';
-    } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
-  });
-
-  $('ts-baka-btn').addEventListener('click', async () => {
-    const err = $('ts-baka-error'); err.classList.add('hidden');
-    const username = $('ts-baka-username').value.trim();
-    if (!username) return;
-    try {
-      await API.tsundereBaka(username);
-      $('ts-baka-username').value = '';
-    } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
-  });
-
-  $('ts-banner-btn').addEventListener('click', async () => {
-    const err = $('ts-banner-error'); err.classList.add('hidden');
-    const text = $('ts-banner-text').value.trim();
-    if (!text) return;
-    try {
-      await API.tsundereBanner(text);
-      $('ts-banner-text').value = '';
-    } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
-  });
-
-  $('ts-goat-btn').addEventListener('click', async () => {
-    const err = $('ts-goat-error'); err.classList.add('hidden');
-    const username = $('ts-goat-username').value.trim();
-    if (!username) return;
-    try {
-      await API.grantTsundereGoat(username);
-      $('ts-goat-username').value = '';
-      await refreshTsundereGoatGrants();
-    } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
-  });
-
-  $('ts-code-btn').addEventListener('click', async () => {
-    const err = $('ts-code-error'); const ok = $('ts-code-success');
-    err.classList.add('hidden'); ok.classList.add('hidden');
-    const code = $('ts-code-input').value;
-    try {
-      await API.setTsundereResetCode(code);
-      $('ts-code-input').value = '';
-      ok.textContent = 'Reset code set.'; ok.classList.remove('hidden');
-    } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
-  });
-  $('ts-code-clear-btn').addEventListener('click', async () => {
-    const err = $('ts-code-error'); const ok = $('ts-code-success');
-    err.classList.add('hidden'); ok.classList.add('hidden');
-    try {
-      await API.setTsundereResetCode('');
-      ok.textContent = 'Reset code cleared.'; ok.classList.remove('hidden');
-    } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
-  });
-}
-
-async function refreshTsundereGoatGrants() {
-  const listEl = $('ts-goat-list');
-  if (!listEl) return;
-  try {
-    const { granted } = await API.getTsundereGoat();
-    listEl.innerHTML = '';
-    if (!granted.length) {
-      const hint = document.createElement('p');
-      hint.className = 'admin-hint';
-      hint.textContent = 'Nobody has been granted Goat here yet.';
-      listEl.appendChild(hint);
-      return;
-    }
-    granted.forEach(u => {
-      const row = document.createElement('div');
-      row.className = 'granted-user-row';
-      const name = document.createElement('span');
-      name.textContent = u;
-      const revoke = document.createElement('button');
-      revoke.className = 'chip-btn';
-      revoke.textContent = 'Revoke';
-      revoke.addEventListener('click', async () => {
-        if (!confirm(`Remove Goat from ${u}?`)) return;
-        try {
-          await API.revokeTsundereGoat(u);
-          await refreshTsundereGoatGrants(); await refreshAdminUsers();
-        } catch (ex) { alert(ex.message); }
-      });
-      row.appendChild(name);
-      row.appendChild(revoke);
-      listEl.appendChild(row);
-    });
-  } catch {
-    listEl.textContent = 'Couldn\u2019t load the list.';
-  }
 }
 
 // ── Overseer tools: maintenance lockout + site polls ───────────────
