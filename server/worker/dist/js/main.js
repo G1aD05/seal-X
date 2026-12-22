@@ -299,7 +299,9 @@ function ensureSettingsButton() {
   if ($('settings-btn')) return;
   const btn = document.createElement('button');
   btn.id = 'settings-btn';
-  btn.className = 'chip-btn';
+  btn.className = 'chip-btn settings-btn';
+  btn.title = 'Settings';
+  btn.setAttribute('aria-label', 'Settings');
   btn.innerHTML = sealIcon('settings', { size: 14 }) + ' Settings';
   btn.onclick = openSettings;
   const adminBtn = $('admin-btn');
@@ -3717,3 +3719,27 @@ async function initSealPage() {
   subscribeCustomize();
   refreshPolls();
 }
+// Unread chat badge on the Chat nav link (the chat page draws its own badges).
+(function () {
+  if (location.pathname.endsWith('chat.html')) return;
+  let timer = null;
+  async function refresh() {
+    if (document.hidden) return;
+    let rooms;
+    try { rooms = (await API._req('/api/chat/unread')).rooms || {}; } catch { return; }
+    const n = Object.values(rooms).reduce((t, r) => t + r.count, 0);
+    document.querySelectorAll('nav a[href$="chat.html"], header a[href$="chat.html"]').forEach(a => {
+      let b = a.querySelector('.chat-unread-badge');
+      if (!n) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('span'); b.className = 'chat-unread-badge'; a.style.position = 'relative'; a.appendChild(b); }
+      b.textContent = n > 99 ? '99+' : String(n);
+    });
+  }
+  document.addEventListener('seal:user-ready', e => {
+    clearInterval(timer);
+    if (!e.detail || !(e.detail.username || e.detail.user)) return;
+    refresh();
+    timer = setInterval(refresh, 30000);
+  });
+  document.addEventListener('visibilitychange', () => { if (timer) refresh(); });
+})();

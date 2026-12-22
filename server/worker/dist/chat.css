@@ -622,3 +622,10 @@
 :root:root:not([data-site-theme]) .dc-welcome h2 { font-family: var(--font-serif, 'Fraunces', Georgia, serif); font-style: italic; font-weight: 700; }
 :root:root:not([data-site-theme]) .dc-rail-home img { width: 30px; height: 30px; object-fit: contain; border-radius: 0; }
 :root:root:not([data-site-theme]) .dc-input-row:focus-within { box-shadow: 3px 3px 0 var(--sv-lilac, #c58bea); }
+
+/* ── unread ──────────────────────────────────────────────────── */
+.dc-item.unread .dc-item-label { font-weight: 700; color: var(--text); }
+.dc-count { margin-left: auto; flex: 0 0 auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; background: var(--bg-4); color: var(--text); }
+.dc-count.mention { background: var(--dc-red); color: #fff; }
+#nav-toggle { position: relative; }
+#nav-toggle.has-unread::after { content: ''; position: absolute; top: 4px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--dc-red); }

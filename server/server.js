@@ -25,6 +25,7 @@ const os = require('os');
 const market = require('./market');
 const adminAbuse = require('./admin-abuse');
 const tier7 = require('./tier7');
+const unread = require('./unread');
 const goatPowers = require('./goat-powers');
 const schoolSafe = require('./school-safe');
 let tier7Hub = null; // set when the Severity routes are mounted (see below)
@@ -2674,6 +2675,8 @@ app.post('/api/admin/reports/:id/resolve', requireTier3, (req, res) => {
   notifyOnlineTier3('admin-notify', { kind: 'reports-changed' });
   res.json(r);
 });
+
+unread.mount(app, { readDB, writeDB, requireLogin, canSee: tier7.canSeeMessage });
 
 app.get('/api/chat/stream', (req, res) => {
   const roomId = req.query.room || 'general';
