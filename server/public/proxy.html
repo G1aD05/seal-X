@@ -422,7 +422,7 @@ function renderTab(t){
 }
 
 function select(t){
-  cur=t;
+  cur=t; hideStatus();
   tabs.forEach(x=>{x.el.classList.toggle('active',x===t&&!!x.url); renderTab(x)});
   home.classList.toggle('show',!t.url);
   addr.value=t.url||''; icoAddr(t);
@@ -470,6 +470,7 @@ function progress(on){ if(on){bar.style.transition='none';bar.style.width='0';ba
 
 async function navigate(t,input){
   const url=normalize(input); if(!url) return;
+  t.tries=null; t.failed=false; hideStatus(); watch(t);
   t.url=url; t.title=(()=>{try{return new URL(url).hostname}catch(e){return url}})(); t.icon=''; t.loading=true;
   if(t===cur){ home.classList.remove('show'); t.el.classList.add('active'); addr.value=url; icoAddr(t); progress(true); }
   renderTab(t);
@@ -498,7 +499,8 @@ async function navigate(t,input){
 function onFrameLoad(t){
   if(t.eng==='ultraviolet'){ const src=t.el.getAttribute('src'); if(!src||src==='about:blank') return; }
   else if(!t.frame) return;
-  t.loading=false;
+  if(t.eng==='scramjet'&&isErrorPage(t)){ fallback(t); return; }
+  t.loading=false; t.failed=false; clearTimeout(t.timer);
   try{
     const d=t.el.contentDocument;
     const u=realUrl(t); if(u&&u!==t.url){t.url=u}
@@ -725,6 +727,103 @@ $('#s-save').onclick=async()=>{
   }
 };
 
+/* ═══ Bookmarks, history and automatic server fallback ═══ */
+const readList=k=>{ try{const a=JSON.parse(store.get(k,'[]')); return Array.isArray(a)?a:[]}catch(e){return []} };
+const writeList=(k,a)=>store.set(k,JSON.stringify(a));
+const BM='seal.bookmarks', HIST='seal.history';
+const mk=(tag,cls,text)=>{ const n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n; };
+
+function recordVisit(t){
+  if(!t.url||t.loading||t.failed) return;
+  const a=readList(HIST);
+  if(t.seen===t.url){ const h=a.find(x=>x.url===t.url); if(h&&h.title!==t.title){ h.title=t.title; writeList(HIST,a); } return; }
+  t.seen=t.url;
+  if(a[0]&&a[0].url===t.url) a.shift();
+  a.unshift({url:t.url,title:t.title,at:Date.now()}); writeList(HIST,a.slice(0,500));
+}
+
+let libBtns=null;
+function initLibrary(){
+  const star=mk('button','tb-btn'), open=mk('button','tb-btn');
+  star.id='b-star'; star.textContent='☆'; open.id='b-library'; open.textContent='☰'; open.title='Bookmarks and history';
+  open.setAttribute('aria-label',open.title); $('#b-shield').before(star,open); libBtns={star};
+  const dlg=mk('div','modal-overlay hidden'), box=mk('div','modal'), x=mk('button','modal-close','×'),
+    pick=mk('div'), find=mk('input'), list=mk('div'), clear=mk('button','btn-ghost','Clear history');
+  box.style.cssText='display:flex;flex-direction:column;gap:12px'; pick.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+  let which=BM; find.type='text'; find.placeholder='Search'; list.style.cssText='max-height:45vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px';
+  const draw=()=>{
+    const q=find.value.toLowerCase(), rows=readList(which).filter(i=>(i.title+' '+i.url).toLowerCase().includes(q));
+    list.textContent=rows.length?'':'Nothing here yet.'; clear.hidden=which!==HIST;
+    rows.forEach(i=>{
+      const row=mk('div'), go=mk('button','btn-ghost',i.title||i.url), del=mk('button','btn-ghost','×');
+      row.style.cssText='display:flex;gap:8px;flex:none'; go.style.cssText='flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      go.title=i.url; del.setAttribute('aria-label','Remove');
+      go.onclick=()=>{ dlg.classList.add('hidden'); navigate(cur,i.url); };
+      del.onclick=()=>{ writeList(which,readList(which).filter(o=>!(o.url===i.url&&o.at===i.at))); draw(); };
+      row.append(go,del); list.append(row);
+    });
+  };
+  [['Bookmarks',BM],['History',HIST]].forEach(([name,k])=>{ const b=mk('button','btn-ghost',name); b.onclick=()=>{which=k;draw()}; pick.append(b); });
+  find.oninput=draw; clear.onclick=()=>{ writeList(HIST,[]); draw(); };
+  x.onclick=()=>dlg.classList.add('hidden'); dlg.onclick=e=>{ if(e.target===dlg) x.click(); };
+  box.append(x,mk('h2','','Library'),pick,find,list,clear); dlg.append(box); document.body.append(dlg);
+  open.onclick=()=>{ find.value=''; draw(); dlg.classList.remove('hidden'); };
+  const toggle=()=>{
+    if(!cur.url) return;
+    const a=readList(BM), rest=a.filter(i=>i.url!==cur.url);
+    writeList(BM,rest.length<a.length?rest:[{url:cur.url,title:cur.title,at:Date.now()},...a]); mark();
+  };
+  star.onclick=toggle;
+  addEventListener('keydown',e=>{
+    if(e.key==='Escape') dlg.classList.add('hidden');
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'){ e.preventDefault(); toggle(); }
+  });
+}
+function mark(){
+  const on=!!cur&&readList(BM).some(i=>i.url===cur.url);
+  libBtns.star.textContent=on?'★':'☆'; libBtns.star.title=on?'Remove bookmark':'Bookmark this page';
+  libBtns.star.setAttribute('aria-label',libBtns.star.title);
+}
+
+// A Scramjet page that fails is retried on up to two other servers before we give up.
+const isErrorPage=t=>{ try{ return t.el.contentDocument.body.textContent.trim().startsWith('Internal Service Worker Error') }catch(e){ return false } };
+async function fallback(t){
+  if(t.retrying||t.eng!=='scramjet'||!t.frame) return;
+  t.retrying=true; t.failed=true;
+  const url=t.url; t.tries=t.tries||new Set([wisp]);
+  const moved=()=>t.url!==url||!tabs.includes(t);
+  let next=null;
+  if(t.tries.size<3) for(const u of WISP_SERVERS){
+    if(t.tries.has(u)) continue;
+    if(t===cur) showStatus('That page did not load','Trying another server…');
+    if(await probe(u,4000)!=null){ next=u; break; }
+    t.tries.add(u);
+  }
+  t.retrying=false;
+  if(moved()) return hideStatus();
+  if(next){
+    t.tries.add(next); wisp=next; controller.setTransport(new LibcurlClient({wisp}));   // applies to every tab until reload
+    hideStatus(); t.failed=false; t.loading=true; renderTab(t); watch(t); t.frame.go(url);
+    return;
+  }
+  t.loading=false; renderTab(t); if(t!==cur) return;
+  progress(false); showStatus('That page did not load','The site or the proxy servers may be down.<br><br>');
+  const again=mk('button','btn-ghost','Try again'), uv=mk('button','btn-ghost','Open in Ultraviolet'), no=mk('button','btn-ghost','Dismiss');
+  again.onclick=()=>{ hideStatus(); t.tries=null; navigate(t,url); };
+  uv.onclick=()=>{ hideStatus(); $('#eng [data-eng="ultraviolet"]').click(); };
+  no.onclick=hideStatus;
+  const acts=mk('div'); acts.style.cssText='display:flex;gap:10px;flex-wrap:wrap;justify-content:center';
+  acts.append(again,uv,no); $('#status-p').append(acts);
+}
+// no load event and still a blank page after 30 s counts as a failure too
+function watch(t){
+  clearTimeout(t.timer);
+  t.timer=setTimeout(()=>{
+    let blank=true; try{ const b=t.el.contentDocument.body; blank=!b||!b.children.length }catch(e){}
+    if(t.loading&&blank&&tabs.includes(t)) fallback(t);
+  },30000);
+}
+
 /* ═══ Start: restore tabs (or open ?url=…), then warm the proxy up in the background ═══ */
 const CHROME=!!window.__SEAL_CHROME||new URLSearchParams(location.search).get('chrome')==='1';
 /* command bar hook (js/cmdbar.js): open an address in the current tab, or in a fresh one */
@@ -733,6 +832,8 @@ if(!CHROME) window.__sealProxy={ go:(u,newTab)=>{ if(newTab||!cur) makeTab(u); e
   tabs:()=>tabs.map(t=>({title:t.title,url:t.url,active:t===cur,go:()=>select(t)})),
   state:()=>({url:cur?cur.url:''}),
   newTab:()=>makeTab(), closeTab:()=>{ if(cur) closeTab(cur) }, reload:()=>$('#b-reload').click() };
+
+if(!CHROME){ initLibrary(); setInterval(()=>{ tabs.forEach(recordVisit); if(cur) mark(); },1000); }
 
 /* ═══ Chrome mode: this page is the toolbar of gust.html (the GUST engine), which it drives directly ═══ */
 function initChrome(){
