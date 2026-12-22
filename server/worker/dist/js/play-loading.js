@@ -32,7 +32,24 @@
   var logo = q('.pl-logo'), text = q('.pl-text'), list = q('.pl-steps'), detail = q('.pl-detail'),
       retry = q('.pl-retry'), wait = q('.pl-wait');
 
-  var step, started, lastProgress, ticker, run = 0, url, oldDoc, pageSize, fileCount, problem;
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/game-cache-sw.js', { scope: '/games/' }).catch(function () {});
+  }
+  // Drops the saved copy of one game, so Reload fetches it again.
+  function forget(target) {
+    if (!window.caches) return Promise.resolve();
+    var dir = target.pathname.replace(/[^/]*$/, '');
+    return caches.open('severe-games-v1').then(function (cache) {
+      return cache.keys().then(function (keys) {
+        return Promise.all(keys.filter(function (k) {
+          var path = new URL(k.url).pathname;
+          return dir === '/games/' ? path === target.pathname : path.indexOf(dir) === 0;
+        }).map(function (k) { return cache.delete(k); }));
+      });
+    }).catch(function () {});
+  }
+
+  var saved, step, started, lastProgress, ticker, run = 0, url, oldDoc, pageSize, fileCount, problem;
 
   function size(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
   function show(message, busy, canRetry, waitLabel) {
@@ -68,6 +85,7 @@
 
   function tick() {
     var lines = [], info = null;
+    if (saved) lines.push('Using your saved copy');
     if (url) {
       if (url.origin !== location.origin) {
         lines.push('Hosted on ' + url.host + ' (file progress isn’t visible for external games)');
@@ -85,7 +103,7 @@
     lines.push('Elapsed: ' + Math.floor((Date.now() - started) / 1000) + 's');
 
     var name = url ? title.textContent : 'your game';
-    if (!navigator.onLine) show('You’re offline. Check your connection.', false, true);
+    if (!navigator.onLine && !saved) show('You’re offline. Check your connection.', false, true);
     else if (problem) show(problem, false, true, 'Show anyway');
     else if (Date.now() - lastProgress > STALL) {
       var why = step === 0 ? 'Sign-in and save sync are slow. The server may be waking up.'
@@ -99,7 +117,7 @@
   function begin(n) {
     stop(); run++;
     started = lastProgress = Date.now();
-    url = null; pageSize = 0; fileCount = -1; problem = ''; step = -1;
+    url = null; saved = false; pageSize = 0; fileCount = -1; problem = ''; step = -1;
     setStep(n); tick(); ticker = setInterval(tick, 250);
   }
 
@@ -111,6 +129,10 @@
     try { oldDoc = frame.contentDocument; url = new URL(src, location.href); } catch (e) { return; }
     if (url.origin === location.origin) {
       var mine = run;
+      if (window.caches) {
+        caches.open('severe-games-v1').then(function (c) { return c.match(url.href); })
+          .then(function (hit) { if (mine === run) saved = !!hit; }).catch(function () {});
+      }
       fetch(url.href, { method: 'HEAD' }).then(function (r) {
         if (mine !== run) return;
         pageSize = Number(r.headers.get('content-length')) || 0;
@@ -137,7 +159,10 @@
   }).observe(title, { childList: true, characterData: true, subtree: true });
   retry.onclick = function () {
     var src = frame.getAttribute('src');
-    if (src) { begin(2); url = new URL(src, location.href); frame.src = src; } else location.reload();
+    if (!src) { location.reload(); return; }
+    var target = new URL(src, location.href);
+    begin(2); url = target;
+    forget(target).then(function () { frame.src = src; });
   };
   wait.onclick = function () {
     if (problem) { hide(); return; }
