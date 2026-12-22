@@ -908,7 +908,7 @@ async function restoreBackup(file) {
   const err = $('admin-restore-error');
   err.classList.add('hidden');
   if (!file) return;
-  if (!confirm('This replaces ALL current data (accounts, games, tools, chat, banner, popup) with what\'s in this file. Continue?')) {
+  if (!await SealDialog.confirm('This replaces ALL current data (accounts, games, tools, chat, banner, popup) with what\'s in this file. Continue?')) {
     $('admin-restore-file').value = '';
     return;
   }
@@ -916,7 +916,7 @@ async function restoreBackup(file) {
     const text = await file.text();
     const parsed = JSON.parse(text);
     await API._req('/api/admin/restore', { method: 'POST', body: JSON.stringify(parsed) });
-    alert('Restored. Reloading…');
+    await SealDialog.alert('Restored. Reloading…');
     location.reload();
   } catch (e) {
     err.textContent = e.message || 'Could not restore that file.';
@@ -1328,7 +1328,7 @@ function renderFileRow(f) {
     del.className = 'chip-btn file-delete';
     del.innerHTML = sealIcon('x', { size: 14 });
     del.addEventListener('click', async () => {
-      if (!confirm(`Remove "${f.name}"?`)) return;
+      if (!await SealDialog.confirm(`Remove "${f.name}"?`)) return;
       try { await API.deleteFile(f.id); await refreshFileList(); } catch {}
     });
     actions.appendChild(del);
@@ -1667,7 +1667,7 @@ function showPollModal(poll) {
       done.className = 'btn-primary';
       done.type = 'button';
       done.textContent = 'Done';
-      done.addEventListener('click', () => overlay.remove());
+      done.addEventListener('click', fadeAway);
       actions.appendChild(done);
       box.appendChild(actions);
       return;
@@ -1711,11 +1711,16 @@ function showPollModal(poll) {
 
   function dismiss() {
     if (!poll.myVote) sessionStorage.setItem(pollSeenKey(poll.id), '1');
-    overlay.remove();
+    fadeAway();
+  }
+  function fadeAway() {
+    overlay.style.pointerEvents = 'none';
+    SealDialog.animateOut(overlay, box, () => overlay.remove());
   }
   overlay.addEventListener('click', e => { if (e.target === overlay) dismiss(); });
   render(poll);
   document.body.appendChild(overlay);
+  SealDialog.animateIn(overlay, box);
 }
 
 // ── DM / @mention pop-ups ──────────────────────────────────────────
@@ -2026,8 +2031,8 @@ function openModerationModal(opts) {
 
     function close(result) {
       document.removeEventListener('keydown', onKey, true);
-      overlay.remove();
-      resolve(result);
+      overlay.style.pointerEvents = 'none';
+      SealDialog.animateOut(overlay, box, () => { overlay.remove(); resolve(result); });
     }
     function submit() {
       const reason = textarea.value.trim();
@@ -2055,6 +2060,7 @@ function openModerationModal(opts) {
     document.addEventListener('keydown', onKey, true);
 
     document.body.appendChild(overlay);
+    SealDialog.animateIn(overlay, box);
     textarea.focus();
   });
 }
@@ -2228,9 +2234,9 @@ function sealResetHeaderPositions() {
     ? `Header reset (${cleared} moved item${cleared === 1 ? '' : 's'} cleared) — click Save changes to publish it.`
     : 'Nothing in the header has been moved.');
 }
-function sealResetAllPositions() {
+async function sealResetAllPositions() {
   const n = Object.keys(SEAL_CUSTOM_STATE.elements).length;
-  if (n && !confirm(`Put all ${n} moved element${n === 1 ? '' : 's'} back in their original spots?`)) return;
+  if (n && !await SealDialog.confirm(`Put all ${n} moved element${n === 1 ? '' : 's'} back in their original spots?`)) return;
   SEAL_CUSTOM_STATE.elements = {};
   applySealCustomize(SEAL_CUSTOM_STATE);
   sealSetStatus(n ? 'All positions reset — click Save changes to publish it.' : 'Nothing has been moved.');
@@ -2612,7 +2618,7 @@ async function handleBulkAdminAction(action) {
   // yourself would lock you out); use the row buttons if you really mean it.
   const targets = picked.filter(u => u.username.toLowerCase() !== me).map(u => u.username);
   const skippedSelf = picked.length - targets.length;
-  if (!targets.length) { alert('Nothing to do \u2014 bulk actions skip your own account.'); return; }
+  if (!targets.length) { await SealDialog.alert('Nothing to do \u2014 bulk actions skip your own account.'); return; }
   const n = targets.length;
   const who = n === 1 ? targets[0] : `${n} accounts`;
   const preview = targets.slice(0, 8).join(', ') + (n > 8 ? `, and ${n - 8} more` : '');
@@ -2624,14 +2630,14 @@ async function handleBulkAdminAction(action) {
     if (!res) return;
     run = u => API.banUser(u, res.reason);
   } else if (action === 'unban') {
-    if (!confirm(`Unban ${who}?\n${preview}`)) return;
+    if (!await SealDialog.confirm(`Unban ${who}?\n${preview}`)) return;
     run = u => API.unbanUser(u);
   } else if (action === 'suspend') {
     res = await openModerationModal({ title: `Suspend ${who}`, subtitle: 'They\u2019ll be signed out now and can sign back in when it ends. ' + preview, duration: true, defaultHours: 24, reasonHint: 'Shown to them when they try to log in.', confirmLabel: 'Suspend' });
     if (!res) return;
     run = u => API.suspendUser(u, res.reason, res.hours);
   } else if (action === 'unsuspend') {
-    if (!confirm(`Unsuspend ${who}?\n${preview}`)) return;
+    if (!await SealDialog.confirm(`Unsuspend ${who}?\n${preview}`)) return;
     run = u => API.unsuspendUser(u);
   } else if (action === 'jail') {
     res = await openModerationModal({ title: `Jail ${who}`, subtitle: 'They can still sign in, but will only see a picture of a seal until released. ' + preview, reasonLabel: 'Reason (optional)', reasonHint: 'Only staff see this \u2014 it goes in the audit log.', confirmLabel: 'Jail', danger: true });
@@ -2646,17 +2652,17 @@ async function handleBulkAdminAction(action) {
     if (!res) return;
     run = u => API.ipBanUser(u, res.reason);
   } else if (action === 'unjail') {
-    if (!confirm(`Release ${who} from jail?\n${preview}`)) return;
+    if (!await SealDialog.confirm(`Release ${who} from jail?\n${preview}`)) return;
     run = u => API.unjailUser(u);
   } else if (action === 'mute') {
     res = await openModerationModal({ title: `Mute ${who}`, subtitle: 'They can\u2019t post in chat or the guestbook until unmuted. ' + preview, confirmLabel: 'Mute' });
     if (!res) return;
     run = u => API.muteUser(u, res.reason);
   } else if (action === 'unmute') {
-    if (!confirm(`Unmute ${who}?\n${preview}`)) return;
+    if (!await SealDialog.confirm(`Unmute ${who}?\n${preview}`)) return;
     run = u => API.unmuteUser(u);
   } else if (action === 'force-logout') {
-    if (!confirm(`Sign ${who} out everywhere right now?\n${preview}`)) return;
+    if (!await SealDialog.confirm(`Sign ${who} out everywhere right now?\n${preview}`)) return;
     run = u => API.forceLogoutUser(u);
   } else if (action === 'escalate-ban' || action === 'escalate-suspend') {
     const kind = action === 'escalate-ban' ? 'ban' : 'suspension';
@@ -2664,9 +2670,9 @@ async function handleBulkAdminAction(action) {
     if (!res) return;
     run = u => API.escalateUser(u, res.reason, action === 'escalate-ban' ? 'ban' : 'suspend');
   } else if (action === 'delete') {
-    const typed = prompt(`PERMANENTLY DELETE ${who}?\n${preview}\n\nThis can\u2019t be undone. Type the word DELETE to confirm:`, '');
+    const typed = await SealDialog.prompt(`PERMANENTLY DELETE ${who}?\n${preview}\n\nThis can\u2019t be undone. Type the word DELETE to confirm:`, '');
     if (typed === null) return;
-    if (typed.trim().toLowerCase() !== 'delete') { alert('That wasn\u2019t \u201cDELETE\u201d \u2014 nothing was deleted.'); return; }
+    if (typed.trim().toLowerCase() !== 'delete') { await SealDialog.alert('That wasn\u2019t \u201cDELETE\u201d \u2014 nothing was deleted.'); return; }
     run = u => API.deleteUser(u);
   } else {
     return;
@@ -2691,7 +2697,7 @@ async function handleBulkAdminAction(action) {
   if (!failures.length) {
     quickToast(`Done \u2014 ${done} account${done === 1 ? '' : 's'} updated${skippedSelf ? ' (your own account was skipped)' : ''}.`);
   } else {
-    alert(`${done} of ${n} succeeded. ${failures.length} failed:\n\n` + failures.slice(0, 12).join('\n') + (failures.length > 12 ? `\n\u2026and ${failures.length - 12} more` : ''));
+    await SealDialog.alert(`${done} of ${n} succeeded. ${failures.length} failed:\n\n` + failures.slice(0, 12).join('\n') + (failures.length > 12 ? `\n\u2026and ${failures.length - 12} more` : ''));
   }
 }
 function updateAdminBulkBarProgress(done, total) {
@@ -2731,7 +2737,7 @@ async function handleAdminUserAction(action, username) {
         (out.linked && out.linked.length ? ` Also seen on those devices: ${out.linked.slice(0, 5).join(', ')}${out.linked.length > 5 ? '\u2026' : ''}.` : ''), 9000);
     } else if (action === 'signup-ip') {
       const out = await API.getSignupIp(username);
-      alert(out.ip ? `${username} created their account from ${out.ip}${out.at ? ' on ' + new Date(out.at).toLocaleString() : ''}.` : `No signup IP was recorded for ${username} (accounts made before signup logging was added don\u2019t have one).`);
+      await SealDialog.alert(out.ip ? `${username} created their account from ${out.ip}${out.at ? ' on ' + new Date(out.at).toLocaleString() : ''}.` : `No signup IP was recorded for ${username} (accounts made before signup logging was added don\u2019t have one).`);
     } else if (action === 'ip-ban') {
       const res = await openModerationModal({
         title: `Ban ${username} and their IP addresses`,
@@ -2794,28 +2800,28 @@ async function handleAdminUserAction(action, username) {
     } else if (action === 'unmute') {
       await API.unmuteUser(username);
     } else if (action === 'force-logout') {
-      if (!confirm(`Sign ${username} out everywhere right now?`)) return;
+      if (!await SealDialog.confirm(`Sign ${username} out everywhere right now?`)) return;
       await API.forceLogoutUser(username);
     } else if (action === 'delete') {
-      const typed = prompt(`PERMANENTLY DELETE ${username}?\n\nTheir account, Seals, and roles are removed and this can\u2019t be undone.\n\nType either DELETE or ${username} to confirm:`, '');
+      const typed = await SealDialog.prompt(`PERMANENTLY DELETE ${username}?\n\nTheir account, Seals, and roles are removed and this can\u2019t be undone.\n\nType either DELETE or ${username} to confirm:`, '');
       if (typed === null) return;
       const t = typed.trim().toLowerCase();
       if (t !== 'delete' && t !== username.trim().toLowerCase()) {
-        alert('That didn\u2019t match \u201cDELETE\u201d or \u201c' + username + '\u201d \u2014 nothing was deleted.');
+        await SealDialog.alert('That didn\u2019t match \u201cDELETE\u201d or \u201c' + username + '\u201d \u2014 nothing was deleted.');
         return;
       }
       await API.deleteUser(username);
       ADMIN_USERS_SELECTED.delete(username.toLowerCase());
       quickToast(`${username} was deleted.`);
     } else if (action === 'reset-password') {
-      const newPassword = prompt(`New password for ${username} (min 6 characters):`, '');
+      const newPassword = await SealDialog.prompt(`New password for ${username} (min 6 characters):`, '');
       if (!newPassword) return;
       await API.resetUserPassword(username, newPassword);
-      alert(`Password updated for ${username}. They've been signed out everywhere and will need the new password next time.`);
+      await SealDialog.alert(`Password updated for ${username}. They've been signed out everywhere and will need the new password next time.`);
     }
     await refreshAdminUsers();
   } catch (ex) {
-    alert(ex.message);
+    await SealDialog.alert(ex.message);
   }
 }
 
@@ -2846,14 +2852,14 @@ async function refreshReports() {
       try {
         const act = b.dataset.rep;
         if (act === 'delete') {
-          if (!confirm('Delete this message for everyone?')) return;
+          if (!await SealDialog.confirm('Delete this message for everyone?')) return;
           try { await API.chatDelete(b.dataset.msg); } catch { /* already gone */ }
           return;
         }
         if (act === 'mute') { await handleAdminUserAction('mute', b.dataset.user); return; }
         await API.resolveReport(b.dataset.id, act, '');
         await refreshReports();
-      } catch (ex) { alert(ex.message); }
+      } catch (ex) { await SealDialog.alert(ex.message); }
     });
   });
 }
@@ -2898,7 +2904,7 @@ async function refreshEscalations() {
         if (!res) return;
         await API.dismissEscalation(b.dataset.id, res.reason);
         await refreshAdminUsers();
-      } catch (ex) { alert(ex.message); }
+      } catch (ex) { await SealDialog.alert(ex.message); }
     });
   });
 }
@@ -3142,9 +3148,9 @@ async function refreshFrontmanGrants() {
         revoke.className = 'chip-btn';
         revoke.textContent = 'Revoke';
         revoke.addEventListener('click', async () => {
-          if (!confirm(`Remove ${cfg.label} from ${u}?`)) return;
+          if (!await SealDialog.confirm(`Remove ${cfg.label} from ${u}?`)) return;
           try { await cfg.revoke(u); await refreshFrontmanGrants(); await refreshAdminUsers(); }
-          catch (ex) { alert(ex.message); }
+          catch (ex) { await SealDialog.alert(ex.message); }
         });
         row.appendChild(name);
         row.appendChild(revoke);
@@ -3175,7 +3181,7 @@ async function frontmanGrant(key) {
   err.classList.add('hidden');
   const username = input.value.trim();
   if (!username) return;
-  if (key === 'ov' && !confirm(`Give Overseer to ${username}? Overseers can ban Tier 4 admins and lock the site for maintenance.`)) return;
+  if (key === 'ov' && !await SealDialog.confirm(`Give Overseer to ${username}? Overseers can ban Tier 4 admins and lock the site for maintenance.`)) return;
   try {
     await cfg.grant(username);
     input.value = '';
@@ -3328,11 +3334,11 @@ async function refreshMaintenance() {
     } else if (!m.enabled && off) off.remove();
   } catch { status.textContent = 'Couldn\u2019t load maintenance state.'; }
 }
-function toggleMaintenance() {
+async function toggleMaintenance() {
   if (!MAINTENANCE_STATE.enabled) {
     const t4 = $('maintenance-tier4').checked;
     const who = t4 ? 'everyone except Overseers and Tier 4 admins' : 'everyone except Overseers';
-    if (!confirm(`Lock out ${who} right now? Anyone on the site will be sent to the maintenance page immediately.`)) return;
+    if (!await SealDialog.confirm(`Lock out ${who} right now? Anyone on the site will be sent to the maintenance page immediately.`)) return;
   }
   applyMaintenance(true);
 }
@@ -3394,7 +3400,7 @@ async function refreshOverseerPolls() {
       close.type = 'button';
       close.textContent = 'Close poll';
       close.addEventListener('click', async () => {
-        try { await API.closePoll(poll.id); await refreshOverseerPolls(); refreshAuditLog && refreshAuditLog(); } catch (ex) { alert(ex.message); }
+        try { await API.closePoll(poll.id); await refreshOverseerPolls(); refreshAuditLog && refreshAuditLog(); } catch (ex) { await SealDialog.alert(ex.message); }
       });
       actions.appendChild(close);
     }
@@ -3403,8 +3409,8 @@ async function refreshOverseerPolls() {
     del.className = 'danger';
     del.textContent = 'Delete';
     del.addEventListener('click', async () => {
-      if (!confirm('Delete this poll and its votes?')) return;
-      try { await API.deletePoll(poll.id); await refreshOverseerPolls(); refreshAuditLog && refreshAuditLog(); } catch (ex) { alert(ex.message); }
+      if (!await SealDialog.confirm('Delete this poll and its votes?')) return;
+      try { await API.deletePoll(poll.id); await refreshOverseerPolls(); refreshAuditLog && refreshAuditLog(); } catch (ex) { await SealDialog.alert(ex.message); }
     });
     actions.appendChild(del);
     item.appendChild(actions);
@@ -3462,8 +3468,8 @@ function setupTier4Tools() {
   $('ip-debug-btn').addEventListener('click', async () => {
     try {
       const d = await API.getIpDebug();
-      alert('What the server sees for your request:\n\n' + Object.entries(d).map(([k, v]) => k + ': ' + (v === null ? '(none)' : v)).join('\n'));
-    } catch (ex) { alert(ex.message); }
+      await SealDialog.alert('What the server sees for your request:\n\n' + Object.entries(d).map(([k, v]) => k + ': ' + (v === null ? '(none)' : v)).join('\n'));
+    } catch (ex) { await SealDialog.alert(ex.message); }
   });
   $('ip-ban-address').addEventListener('keydown', e => { if (e.key === 'Enter') addManualIpBan(); });
   $('audit-log-refresh').addEventListener('click', refreshAuditLog);
@@ -3495,9 +3501,9 @@ async function refreshTier3Admins() {
       revoke.className = 'chip-btn';
       revoke.textContent = 'Revoke';
       revoke.addEventListener('click', async () => {
-        if (!confirm(`Remove Tier 3 from ${u}?`)) return;
+        if (!await SealDialog.confirm(`Remove Tier 3 from ${u}?`)) return;
         try { await API.revokeTier3Admin(u); await refreshTier3Admins(); await refreshAdminUsers(); }
-        catch (ex) { alert(ex.message); }
+        catch (ex) { await SealDialog.alert(ex.message); }
       });
       row.appendChild(name);
       row.appendChild(revoke);
@@ -3560,8 +3566,8 @@ async function refreshDeviceBans() {
     lift.className = 'chip-btn';
     lift.textContent = 'Lift';
     lift.addEventListener('click', async () => {
-      if (!confirm(`Lift the device ban from ${b.username}? Their account ban is not changed.`)) return;
-      try { await API.liftDeviceBan(b.batch); await refreshAdminUsers(); } catch (ex) { alert(ex.message); }
+      if (!await SealDialog.confirm(`Lift the device ban from ${b.username}? Their account ban is not changed.`)) return;
+      try { await API.liftDeviceBan(b.batch); await refreshAdminUsers(); } catch (ex) { await SealDialog.alert(ex.message); }
     });
     row.appendChild(name);
     row.appendChild(lift);
@@ -3593,8 +3599,8 @@ async function refreshIpBans() {
     lift.className = 'chip-btn';
     lift.textContent = 'Lift';
     lift.addEventListener('click', async () => {
-      if (!confirm(`Lift the IP ban${b.username ? ' from ' + label : ' on ' + label}?${b.username ? ' Their account ban is not changed.' : ''}`)) return;
-      try { await API.liftIpBan(b.batch); await refreshAdminUsers(); } catch (ex) { alert(ex.message); }
+      if (!await SealDialog.confirm(`Lift the IP ban${b.username ? ' from ' + label : ' on ' + label}?${b.username ? ' Their account ban is not changed.' : ''}`)) return;
+      try { await API.liftIpBan(b.batch); await refreshAdminUsers(); } catch (ex) { await SealDialog.alert(ex.message); }
     });
     row.appendChild(name);
     row.appendChild(lift);
@@ -3635,10 +3641,10 @@ async function refreshAuditLog() {
     </tr>`).join('') : '<tr><td colspan="5">Nothing logged yet.</td></tr>';
     // Audit Log Undo (Severity, tier 9): the server only marks an entry undoable if it can still be reversed.
     tbody.querySelectorAll('[data-undo]').forEach(b => b.addEventListener('click', async () => {
-      if (!confirm('Reverse this action?')) return;
+      if (!await SealDialog.confirm('Reverse this action?')) return;
       b.disabled = true;
       try { await API._req('/api/tier7/audit/' + encodeURIComponent(b.dataset.undo) + '/undo', { method: 'POST', body: '{}' }); }
-      catch (ex) { alert(ex.message); }
+      catch (ex) { await SealDialog.alert(ex.message); }
       refreshAuditLog();
     }));
   } catch { /* leave the table as-is */ }

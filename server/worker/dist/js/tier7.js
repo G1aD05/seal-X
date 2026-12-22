@@ -360,7 +360,7 @@
       wire('fm-temp', function () { return req('/api/tier7/frontmen/temp', 'POST', { username: val('fm-user'), hours: val('fm-hours') }); }, 'Temporary Frontman granted.');
       $('t7-ss-on').addEventListener('change', function (e) {
         var box = e.target;
-        req('/api/tier7/school-safe', 'POST', { enabled: box.checked }).then(refresh).catch(function (err) { box.checked = !box.checked; alert(err.message); });
+        req('/api/tier7/school-safe', 'POST', { enabled: box.checked }).then(refresh).catch(async function (err) { box.checked = !box.checked; await SealDialog.alert(err.message); });
       });
       wire('ss-add', function () { var w = val('ss-word'); return req('/api/tier7/school-safe/words', 'POST', { word: w }).then(function (r) { $('t7-ss-word').value = ''; return r; }); }, 'Word added.');
       if (isGoat()) {
@@ -393,7 +393,7 @@
 
       $('t7-ghost').addEventListener('change', function (e) {
         var box = e.target;
-        req('/api/tier7/ghost', 'POST', { enabled: box.checked }).catch(function (err) { box.checked = !box.checked; alert(err.message); });
+        req('/api/tier7/ghost', 'POST', { enabled: box.checked }).catch(async function (err) { box.checked = !box.checked; await SealDialog.alert(err.message); });
       });
 
       var syncRepeat = function () {
@@ -440,7 +440,7 @@
       document.querySelectorAll(selector).forEach(function (b) {
         b.addEventListener('click', function () {
           b.disabled = true;
-          Promise.resolve(fn(b)).then(refresh).catch(function (e) { alert(e.message); b.disabled = false; });
+          Promise.resolve(fn(b)).then(refresh).catch(async function (e) { await SealDialog.alert(e.message); b.disabled = false; });
         });
       });
     }

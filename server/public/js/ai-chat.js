@@ -128,10 +128,26 @@
     t.value = ''; autosize(); ask(text);
   }
 
+  /* A conversation started in the command bar (js/cmdbar.js) is handed over through sessionStorage. */
+  function restoreHandoff() {
+    try {
+      var raw = sessionStorage.getItem('seal.cmdbar.ai'); if (!raw) return;
+      sessionStorage.removeItem('seal.cmdbar.ai');
+      var h = JSON.parse(raw); if (!Array.isArray(h)) return;
+      h.forEach(function (m) {
+        if (!m || typeof m.content !== 'string' || !m.content) return;
+        var role = m.role === 'user' ? 'user' : 'assistant';
+        history.push({ role: role, content: m.content });
+        render(addMessage(role), m.content);
+      });
+    } catch (e) { /* ignore a bad handoff */ }
+  }
+
   async function init() {
     var signedIn = typeof CURRENT_USER !== 'undefined' && !!(CURRENT_USER && CURRENT_USER.username);
     $('ai-signed-out').classList.toggle('hidden', signedIn); $('ai-app').classList.toggle('hidden', !signedIn);
     if (!signedIn) return;
+    restoreHandoff();
     try {
       var st = await (await fetch('/api/ai/status', { credentials: 'same-origin' })).json();
       $('ai-model').textContent = st.model ? 'Model: ' + st.model : '';

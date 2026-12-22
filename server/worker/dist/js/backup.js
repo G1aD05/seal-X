@@ -113,7 +113,7 @@
   $('file').onchange = async e => {
     const file = e.target.files[0];
     e.target.value = '';
-    if (!file || !confirm('Restore “' + file.name + '”? Saves in it replace the ones you have now. Only use a file you made yourself.')) return;
+    if (!file || !await SealDialog.confirm('Restore “' + file.name + '”? Saves in it replace the ones you have now. Only use a file you made yourself.')) return;
     status('Restoring…');
     try { status(await restore(JSON.parse(await file.text()))); }
     catch (err) { status('Restore failed: ' + err.message); }

@@ -4,12 +4,82 @@ let ITEMS = [];
 let TRENDING = []; // [{ id, rank, players, minutes }] — Games page only
 let FAVORITES = new Set(); // game ids the signed-in user has starred — Games page only
 
+// ── PAGINATION ───────────────────────────────────────────────────
+// Only one page of cards is built at a time, so the browser never has to
+// fetch every thumbnail up front. Images below are also lazy-loaded.
+const PAGE_SIZE = 24;
+let page = 1;
+let lastQuery = '';
+
+(function injectPagerStyles() {
+  const st = document.createElement('style');
+  st.textContent = `
+    :root:root:root:root .pager { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin:28px 0 8px; }
+    :root:root:root:root .pager-btn { min-width:42px; height:42px; padding:0 14px; border-radius:999px; cursor:pointer;
+      font:inherit; font-weight:600; font-size:14.5px; color:var(--text); background:transparent;
+      border:2px dashed var(--border-2); transition:border-color .12s, color .12s, transform .08s; }
+    :root:root:root:root .pager-btn:hover:not(:disabled):not(.on) { border-color:#f49bc8; color:#f49bc8; }
+    :root:root:root:root .pager-btn.on { background:#f49bc8; color:#25102f; border:2px solid #0e0a12; box-shadow:3px 3px 0 #c58bea; cursor:default; }
+    :root:root:root:root .pager-btn:disabled { opacity:.35; cursor:not-allowed; }
+    :root:root:root:root .pager-gap { color:var(--text-3); padding:0 2px; }
+    :root:root:root:root .pager-count { flex-basis:100%; text-align:center; font-size:13px; color:var(--text-3); margin-top:4px; }
+    :root:root:root:root #game-grid { scroll-margin-top:90px; }
+  `;
+  document.head.appendChild(st);
+})();
+
+function pageNumbers(cur, total) {
+  // 1 … 4 5 [6] 7 8 … 20
+  const out = [];
+  for (let n = 1; n <= total; n++) {
+    if (n === 1 || n === total || Math.abs(n - cur) <= 1 || (cur <= 3 && n <= 4) || (cur >= total - 2 && n >= total - 3)) out.push(n);
+    else if (out[out.length - 1] !== '…') out.push('…');
+  }
+  return out;
+}
+
+function renderPager(total, pages) {
+  let nav = $('pager');
+  if (!nav) {
+    nav = document.createElement('nav');
+    nav.id = 'pager';
+    nav.className = 'pager';
+    nav.setAttribute('aria-label', 'Pages');
+    $('game-grid').insertAdjacentElement('afterend', nav);
+  }
+  if (pages <= 1) { nav.innerHTML = ''; nav.classList.add('hidden'); return; }
+  nav.classList.remove('hidden');
+  const from = (page - 1) * PAGE_SIZE + 1;
+  const to = Math.min(page * PAGE_SIZE, total);
+  nav.innerHTML =
+    `<button class="pager-btn" data-page="${page - 1}" ${page === 1 ? 'disabled' : ''} aria-label="Previous page">Prev</button>` +
+    pageNumbers(page, pages).map(n => n === '…'
+      ? '<span class="pager-gap">…</span>'
+      : `<button class="pager-btn${n === page ? ' on' : ''}" data-page="${n}" ${n === page ? 'aria-current="page"' : ''}>${n}</button>`).join('') +
+    `<button class="pager-btn" data-page="${page + 1}" ${page === pages ? 'disabled' : ''} aria-label="Next page">Next</button>` +
+    `<span class="pager-count">Showing ${from}\u2013${to} of ${total}</span>`;
+  nav.querySelectorAll('button[data-page]').forEach(b => {
+    b.addEventListener('click', () => {
+      const n = Number(b.dataset.page);
+      if (!n || n === page || n < 1 || n > pages) return;
+      page = n;
+      renderItems(applyCurrentFilter());
+      $('game-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+}
+
 function renderItems(list) {
   const grid = $('game-grid');
   grid.innerHTML = '';
   const admin = CURRENT_USER && CURRENT_USER.isAdmin;
 
-  list.forEach(item => {
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (page > pages) page = pages;
+  if (page < 1) page = 1;
+  const shown = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  shown.forEach(item => {
     const card = document.createElement('a');
     card.href = COLLECTION === 'games'
       ? `play.html?c=${encodeURIComponent(COLLECTION)}&g=${encodeURIComponent(item.id)}`
@@ -20,7 +90,7 @@ function renderItems(list) {
       ${COLLECTION === 'games' && CURRENT_USER ? `<button class="card-fav${FAVORITES.has(item.id) ? ' on' : ''}" data-id="${escapeHtml(item.id)}" title="${FAVORITES.has(item.id) ? 'Remove from favorites' : 'Add to favorites'}" aria-pressed="${FAVORITES.has(item.id)}">${sealIcon('star', { size: 14 })}</button>` : ''}
       <div class="game-thumb">
         ${item.thumb
-          ? `<img src="${item.thumb}" alt="${item.name}" onerror="this.parentElement.innerHTML='<span class=game-icon>'+sealIcon('gamepad-2',{size:34,stroke:1.5})+'</span>'">`
+          ? `<img src="${item.thumb}" alt="${item.name}" loading="lazy" decoding="async" onerror="this.parentElement.innerHTML='<span class=game-icon>'+sealIcon('gamepad-2',{size:34,stroke:1.5})+'</span>'">`
           : `<span class="game-icon">${item.icon || sealIcon('gamepad-2', { size: 34, stroke: 1.5 })}</span>`}
       </div>
       <div class="game-info">
@@ -39,7 +109,7 @@ function renderItems(list) {
   grid.querySelectorAll('.card-remove').forEach(btn => {
     btn.addEventListener('click', async e => {
       e.preventDefault(); e.stopPropagation();
-      if (!confirm('Remove this from the library?')) return;
+      if (!await SealDialog.confirm('Remove this from the library?')) return;
       await API.remove(COLLECTION, btn.dataset.id);
       await loadItems();
     });
@@ -53,6 +123,7 @@ function renderItems(list) {
   });
 
   $('no-results').classList.toggle('hidden', list.length > 0);
+  renderPager(list.length, pages);
 }
 
 // ── FAVORITES (Games page) ───────────────────────────────────────
@@ -66,7 +137,7 @@ async function toggleFavorite(id) {
     FAVORITES = new Set((res && res.items) || []);
   } catch (err) {
     if (had) FAVORITES.add(id); else FAVORITES.delete(id);
-    alert(err.message || 'Could not update favorites.');
+    await SealDialog.alert(err.message || 'Could not update favorites.');
   }
   refreshFavoritesUI();
 }
@@ -89,7 +160,7 @@ function renderFavorites() {
     a.className = 'trend-card fav-card';
     a.href = `play.html?c=games&g=${encodeURIComponent(item.id)}`;
     const thumb = item.thumb
-      ? `<img src="${escapeHtml(item.thumb)}" alt="" onerror="this.remove()">`
+      ? `<img src="${escapeHtml(item.thumb)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
       : sealIcon('gamepad-2', { size: 20, stroke: 1.5 });
     a.innerHTML = `
       <span class="trend-thumb">${thumb}</span>
@@ -145,7 +216,7 @@ function renderTrending() {
     a.className = 'trend-card';
     a.href = `play.html?c=games&g=${encodeURIComponent(item.id)}`;
     const thumb = item.thumb
-      ? `<img src="${escapeHtml(item.thumb)}" alt="" onerror="this.remove()">`
+      ? `<img src="${escapeHtml(item.thumb)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
       : sealIcon('gamepad-2', { size: 20, stroke: 1.5 });
     a.innerHTML = `
       <span class="trend-rank">${t.rank}</span>
@@ -170,6 +241,7 @@ async function loadTrending() {
 
 function filterItems() {
   const q = $('search-input').value.toLowerCase();
+  if (q !== lastQuery) { page = 1; lastQuery = q; }
   const filtered = ITEMS.filter(g =>
     g.name.toLowerCase().includes(q) ||
     g.desc.toLowerCase().includes(q) ||

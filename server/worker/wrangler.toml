@@ -7,6 +7,7 @@ compatibility_date = "2026-11-01"
 directory = "./dist"
 binding = "ASSETS"
 run_worker_first = true
+not_found_handling = "404-page"
 
 [vars]
 # Your Render service. Change if the URL differs.

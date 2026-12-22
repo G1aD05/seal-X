@@ -135,7 +135,7 @@ const API = {
           typeof CURRENT_USER !== 'undefined' && CURRENT_USER &&
           /banned|suspended|signed out remotely/i.test(data.error || '')) {
         CURRENT_USER = null;
-        alert(data.error);
+        await SealDialog.alert(data.error);
         window.location.reload();
       }
       throw new Error(data.error || 'Something went wrong.');

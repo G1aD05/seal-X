@@ -227,16 +227,19 @@ function showSyncConflictPopup(localCookies, serverSync) {
       </div>
     `;
     document.body.appendChild(overlay);
+    const box = overlay.querySelector('.modal');
+    SealDialog.animateIn(overlay, box);
+    const close = () => { overlay.style.pointerEvents = 'none'; SealDialog.animateOut(overlay, box, () => overlay.remove()); };
 
     overlay.querySelector('#sync-keep-local').addEventListener('click', async () => {
-      overlay.remove();
+      close();
       lastPushedSnapshot = ''; // force the next push through, since local is now authoritative
       await pushCookiesToServer();
       resolve();
     });
     overlay.querySelector('#sync-keep-remote').addEventListener('click', async () => {
       applyCookies(serverSync.data);
-      overlay.remove();
+      close();
       lastPushedSnapshot = JSON.stringify(serverSync.data);
       backupCookiesLocal(cookieSyncUser);
       resolve();

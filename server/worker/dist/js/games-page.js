@@ -109,7 +109,7 @@ function renderItems(list) {
   grid.querySelectorAll('.card-remove').forEach(btn => {
     btn.addEventListener('click', async e => {
       e.preventDefault(); e.stopPropagation();
-      if (!confirm('Remove this from the library?')) return;
+      if (!await SealDialog.confirm('Remove this from the library?')) return;
       await API.remove(COLLECTION, btn.dataset.id);
       await loadItems();
     });
@@ -137,7 +137,7 @@ async function toggleFavorite(id) {
     FAVORITES = new Set((res && res.items) || []);
   } catch (err) {
     if (had) FAVORITES.add(id); else FAVORITES.delete(id);
-    alert(err.message || 'Could not update favorites.');
+    await SealDialog.alert(err.message || 'Could not update favorites.');
   }
   refreshFavoritesUI();
 }

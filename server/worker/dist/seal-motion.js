@@ -7,20 +7,7 @@
 
   wrap('openAuth', function (orig) { return function () { openedAt = Date.now(); return orig.apply(this, arguments); }; });
 
-  wrap('switchTab', function (orig) {
-    return function () {
-      var ov = document.getElementById('auth-overlay'), m = ov && ov.querySelector('.modal');
-      if (reduce || !m || ov.classList.contains('hidden') || Date.now() - openedAt < 150) return orig.apply(this, arguments);
-      var from = m.offsetHeight, r = orig.apply(this, arguments), to = m.offsetHeight;
-      if (from && to && from !== to) {
-        m.animate([{ height: from + 'px' }, { height: to + 'px' }],
-                  { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-        var prev = m.style.overflow; m.style.overflow = 'hidden';
-        setTimeout(function () { m.style.overflow = prev; }, 330);
-      }
-      return r;
-    };
-  });
+  // (switching Sign In / Register changes the modal's height: seal-fx.js glides it, so nothing to do here)
 
   wrap('closeAuth', function (orig) {
     return function () {

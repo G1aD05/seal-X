@@ -22,6 +22,7 @@
 !function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e(((t="undefined"!=typeof globalThis?globalThis:t||self).acorn=t.acorn||{},t.acorn.walk={}))}(this,(function(t){"use strict";function e(t){return"string"==typeof t?function(e){return e===t}:t||function(){return!0}}var n=function(t,e){this.node=t,this.state=e};function r(t,e){var n=Object.create(e||a);for(var r in t)n[r]=t[r];return n}function o(t,e,n){n(t,e)}function i(t,e,n){}function s(t,e,n,r,o){if(null==t[e])throw new Error("No walker function defined for node type "+e);t[e](n,r,o)}var a={};a.Program=a.BlockStatement=a.StaticBlock=function(t,e,n){for(var r=0,o=t.body;r<o.length;r+=1){n(o[r],e,"Statement")}},a.Statement=o,a.EmptyStatement=i,a.ExpressionStatement=a.ParenthesizedExpression=a.ChainExpression=function(t,e,n){return n(t.expression,e,"Expression")},a.IfStatement=function(t,e,n){n(t.test,e,"Expression"),n(t.consequent,e,"Statement"),t.alternate&&n(t.alternate,e,"Statement")},a.LabeledStatement=function(t,e,n){return n(t.body,e,"Statement")},a.BreakStatement=a.ContinueStatement=i,a.WithStatement=function(t,e,n){n(t.object,e,"Expression"),n(t.body,e,"Statement")},a.SwitchStatement=function(t,e,n){n(t.discriminant,e,"Expression");for(var r=0,o=t.cases;r<o.length;r+=1){n(o[r],e)}},a.SwitchCase=function(t,e,n){t.test&&n(t.test,e,"Expression");for(var r=0,o=t.consequent;r<o.length;r+=1){n(o[r],e,"Statement")}},a.ReturnStatement=a.YieldExpression=a.AwaitExpression=function(t,e,n){t.argument&&n(t.argument,e,"Expression")},a.ThrowStatement=a.SpreadElement=function(t,e,n){return n(t.argument,e,"Expression")},a.TryStatement=function(t,e,n){n(t.block,e,"Statement"),t.handler&&n(t.handler,e),t.finalizer&&n(t.finalizer,e,"Statement")},a.CatchClause=function(t,e,n){t.param&&n(t.param,e,"Pattern"),n(t.body,e,"Statement")},a.WhileStatement=a.DoWhileStatement=function(t,e,n){n(t.test,e,"Expression"),n(t.body,e,"Statement")},a.ForStatement=function(t,e,n){t.init&&n(t.init,e,"ForInit"),t.test&&n(t.test,e,"Expression"),t.update&&n(t.update,e,"Expression"),n(t.body,e,"Statement")},a.ForInStatement=a.ForOfStatement=function(t,e,n){n(t.left,e,"ForInit"),n(t.right,e,"Expression"),n(t.body,e,"Statement")},a.ForInit=function(t,e,n){"VariableDeclaration"===t.type?n(t,e):n(t,e,"Expression")},a.DebuggerStatement=i,a.FunctionDeclaration=function(t,e,n){return n(t,e,"Function")},a.VariableDeclaration=function(t,e,n){for(var r=0,o=t.declarations;r<o.length;r+=1){n(o[r],e)}},a.VariableDeclarator=function(t,e,n){n(t.id,e,"Pattern"),t.init&&n(t.init,e,"Expression")},a.Function=function(t,e,n){t.id&&n(t.id,e,"Pattern");for(var r=0,o=t.params;r<o.length;r+=1){n(o[r],e,"Pattern")}n(t.body,e,t.expression?"Expression":"Statement")},a.Pattern=function(t,e,n){"Identifier"===t.type?n(t,e,"VariablePattern"):"MemberExpression"===t.type?n(t,e,"MemberPattern"):n(t,e)},a.VariablePattern=i,a.MemberPattern=o,a.RestElement=function(t,e,n){return n(t.argument,e,"Pattern")},a.ArrayPattern=function(t,e,n){for(var r=0,o=t.elements;r<o.length;r+=1){var i=o[r];i&&n(i,e,"Pattern")}},a.ObjectPattern=function(t,e,n){for(var r=0,o=t.properties;r<o.length;r+=1){var i=o[r];"Property"===i.type?(i.computed&&n(i.key,e,"Expression"),n(i.value,e,"Pattern")):"RestElement"===i.type&&n(i.argument,e,"Pattern")}},a.Expression=o,a.ThisExpression=a.Super=a.MetaProperty=i,a.ArrayExpression=function(t,e,n){for(var r=0,o=t.elements;r<o.length;r+=1){var i=o[r];i&&n(i,e,"Expression")}},a.ObjectExpression=function(t,e,n){for(var r=0,o=t.properties;r<o.length;r+=1){n(o[r],e)}},a.FunctionExpression=a.ArrowFunctionExpression=a.FunctionDeclaration,a.SequenceExpression=function(t,e,n){for(var r=0,o=t.expressions;r<o.length;r+=1){n(o[r],e,"Expression")}},a.TemplateLiteral=function(t,e,n){for(var r=0,o=t.quasis;r<o.length;r+=1){n(o[r],e)}for(var i=0,s=t.expressions;i<s.length;i+=1){n(s[i],e,"Expression")}},a.TemplateElement=i,a.UnaryExpression=a.UpdateExpression=function(t,e,n){n(t.argument,e,"Expression")},a.BinaryExpression=a.LogicalExpression=function(t,e,n){n(t.left,e,"Expression"),n(t.right,e,"Expression")},a.AssignmentExpression=a.AssignmentPattern=function(t,e,n){n(t.left,e,"Pattern"),n(t.right,e,"Expression")},a.ConditionalExpression=function(t,e,n){n(t.test,e,"Expression"),n(t.consequent,e,"Expression"),n(t.alternate,e,"Expression")},a.NewExpression=a.CallExpression=function(t,e,n){if(n(t.callee,e,"Expression"),t.arguments)for(var r=0,o=t.arguments;r<o.length;r+=1){n(o[r],e,"Expression")}},a.MemberExpression=function(t,e,n){n(t.object,e,"Expression"),t.computed&&n(t.property,e,"Expression")},a.ExportNamedDeclaration=a.ExportDefaultDeclaration=function(t,e,n){if(t.declaration&&n(t.declaration,e,"ExportNamedDeclaration"===t.type||t.declaration.id?"Statement":"Expression"),t.source&&n(t.source,e,"Expression"),t.attributes)for(var r=0,o=t.attributes;r<o.length;r+=1){n(o[r],e)}},a.ExportAllDeclaration=function(t,e,n){if(t.exported&&n(t.exported,e),n(t.source,e,"Expression"),t.attributes)for(var r=0,o=t.attributes;r<o.length;r+=1){n(o[r],e)}},a.ImportAttribute=function(t,e,n){n(t.value,e,"Expression")},a.ImportDeclaration=function(t,e,n){for(var r=0,o=t.specifiers;r<o.length;r+=1){n(o[r],e)}if(n(t.source,e,"Expression"),t.attributes)for(var i=0,s=t.attributes;i<s.length;i+=1){n(s[i],e)}},a.ImportExpression=function(t,e,n){n(t.source,e,"Expression"),t.options&&n(t.options,e,"Expression")},a.ImportSpecifier=a.ImportDefaultSpecifier=a.ImportNamespaceSpecifier=a.Identifier=a.PrivateIdentifier=a.Literal=i,a.TaggedTemplateExpression=function(t,e,n){n(t.tag,e,"Expression"),n(t.quasi,e,"Expression")},a.ClassDeclaration=a.ClassExpression=function(t,e,n){return n(t,e,"Class")},a.Class=function(t,e,n){t.id&&n(t.id,e,"Pattern"),t.superClass&&n(t.superClass,e,"Expression"),n(t.body,e)},a.ClassBody=function(t,e,n){for(var r=0,o=t.body;r<o.length;r+=1){n(o[r],e)}},a.MethodDefinition=a.PropertyDefinition=a.Property=function(t,e,n){t.computed&&n(t.key,e,"Expression"),t.value&&n(t.value,e,"Expression")},t.ancestor=function(t,e,n,r,o){var i=[];n||(n=a),function t(r,o,a){var u=a||r.type,f=r!==i[i.length-1];f&&i.push(r),s(n,u,r,o,t),e[u]&&e[u](r,o||i,i),f&&i.pop()}(t,r,o)},t.base=a,t.findNodeAfter=function(t,r,o,i,u){o=e(o),i||(i=a);try{!function t(e,a,u){if(!(e.end<r)){var f=u||e.type;if(e.start>=r&&o(f,e))throw new n(e,a);s(i,f,e,a,t)}}(t,u)}catch(t){if(t instanceof n)return t;throw t}},t.findNodeAround=function(t,r,o,i,u){o=e(o),i||(i=a);try{!function t(e,a,u){var f=u||e.type;if(!(e.start>r||e.end<r)&&(s(i,f,e,a,t),o(f,e)))throw new n(e,a)}(t,u)}catch(t){if(t instanceof n)return t;throw t}},t.findNodeAt=function(t,r,o,i,u,f){u||(u=a),i=e(i);try{!function t(e,a,f){var p=f||e.type;if((null==r||e.start<=r)&&(null==o||e.end>=o)&&s(u,p,e,a,t),(null==r||e.start===r)&&(null==o||e.end===o)&&i(p,e))throw new n(e,a)}(t,f)}catch(t){if(t instanceof n)return t;throw t}},t.findNodeBefore=function(t,r,o,i,u){var f;return o=e(o),i||(i=a),function t(e,a,u){if(!(e.start>r)){var p=u||e.type;e.end<=r&&(!f||f.node.end<e.end)&&o(p,e)&&(f=new n(e,a)),s(i,p,e,a,t)}}(t,u),f},t.full=function(t,e,n,r,o){var i;n||(n=a),function t(r,o,a){var u=a||r.type;s(n,u,r,o,t),i!==r&&(e(r,o,u),i=r)}(t,r,o)},t.fullAncestor=function(t,e,n,r){n||(n=a);var o,i=[];!function t(r,a,u){var f=u||r.type,p=r!==i[i.length-1];p&&i.push(r),s(n,f,r,a,t),o!==r&&(e(r,a||i,i,f),o=r),p&&i.pop()}(t,r)},t.make=r,t.recursive=function(t,e,n,o,i){var s=n?r(n,o||void 0):o;!function t(e,n,r){s[r||e.type](e,n,t)}(t,e,i)},t.simple=function(t,e,n,r,o){n||(n=a),function t(r,o,i){var a=i||r.type;s(n,a,r,o,t),e[a]&&e[a](r,o)}(t,r,o)}}));
     </script>
     <meta charset="utf-8" />
+  <script src="/js/dialog.js"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="description" content="GUST: A service worker -less web proxy" />
     <title>GUST Browser</title>
@@ -10630,6 +10631,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<script src="/js/dialog.js"><\/script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Discord Anywhere</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
@@ -11517,9 +11519,9 @@ const authorColor=(uid,gid)=>{ const h=roleHex(uid,gid); return h?'color:'+h:'';
 const STATUS_HEX={online:'#23a55a',idle:'#f0b232',dnd:'#f23f42',offline:''};
 
 /* ============ message actions ============ */
-function msgAction(act,m,btn){
+async function msgAction(act,m,btn){
   if(act==='reply'){ setReply(m); }
-  else if(act==='del'){ if(confirm('Delete message?')) api(`/channels/${m.channel_id}/messages/${m.id}`,{method:'DELETE'}).catch(e=>toast(e.message)); }
+  else if(act==='del'){ if(await SealDialog.confirm('Delete message?')) api(`/channels/${m.channel_id}/messages/${m.id}`,{method:'DELETE'}).catch(e=>toast(e.message)); }
   else if(act==='edit'){ editMessage(m); }
   else if(act==='pin'){ api(`/channels/${m.channel_id}/pins/${m.id}`,{method:'PUT'}).then(()=>toast('Pinned')).catch(e=>toast(e.message)); }
   else if(act==='react'){ openEmojiPicker(e=>toggleReaction(m,e,false)); }
@@ -11527,8 +11529,8 @@ function msgAction(act,m,btn){
   else if(act==='unread'){ const arr=G.messages.get(m.channel_id); const idx=arr.indexOf(m); const prev=idx>0?arr[idx-1].id:'0';
     api(`/channels/${m.channel_id}/messages/${prev}/ack`,{method:'POST',body:JSON.stringify({manual:true,mention_count:0})}).then(()=>{ G.readState.set(m.channel_id,prev); G.unread.add(m.channel_id); renderChannels(); renderRail(); toast('Marked unread'); }).catch(e=>toast(e.message)); }
 }
-function editMessage(m){
-  const nv=prompt('Edit message:',m.content); if(nv==null||nv===m.content) return;
+async function editMessage(m){
+  const nv=await SealDialog.prompt('Edit message:',m.content); if(nv==null||nv===m.content) return;
   api(`/channels/${m.channel_id}/messages/${m.id}`,{method:'PATCH',body:JSON.stringify({content:nv})}).catch(e=>toast(e.message));
 }
 function toggleReaction(m,emoji,have){
@@ -11861,10 +11863,10 @@ async function moderate(uid,guildId){
     <div class="mrole">Roles</div>
     ${roles.map(r=>`<label style="display:block;padding:4px"><input type="checkbox" data-role="${r.id}" ${mem&&mem.roles?.includes(r.id)?'checked':''}> <span style="color:#${(r.color||10329501).toString(16).padStart(6,'0')}">${esc(r.name)}</span></label>`).join('')}`);
   box.querySelector('.x').onclick=closeModal;
-  box.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
+  box.querySelectorAll('[data-m]').forEach(b=>b.onclick=async ()=>{
     const act=b.dataset.m;
-    if(act==='kick'&&confirm('Kick?')) api(`/guilds/${guildId}/members/${uid}`,{method:'DELETE'}).then(()=>{toast('Kicked');closeModal();}).catch(e=>toast(e.message));
-    else if(act==='ban'&&confirm('Ban?')) api(`/guilds/${guildId}/bans/${uid}`,{method:'PUT',body:JSON.stringify({delete_message_seconds:0})}).then(()=>{toast('Banned');closeModal();}).catch(e=>toast(e.message));
+    if(act==='kick'&&await SealDialog.confirm('Kick?')) api(`/guilds/${guildId}/members/${uid}`,{method:'DELETE'}).then(()=>{toast('Kicked');closeModal();}).catch(e=>toast(e.message));
+    else if(act==='ban'&&await SealDialog.confirm('Ban?')) api(`/guilds/${guildId}/bans/${uid}`,{method:'PUT',body:JSON.stringify({delete_message_seconds:0})}).then(()=>{toast('Banned');closeModal();}).catch(e=>toast(e.message));
     else if(act==='timeout'){ const until=new Date(Date.now()+600000).toISOString(); api(`/guilds/${guildId}/members/${uid}`,{method:'PATCH',body:JSON.stringify({communication_disabled_until:until})}).then(()=>toast('Timed out')).catch(e=>toast(e.message)); }
     else if(act==='untimeout') api(`/guilds/${guildId}/members/${uid}`,{method:'PATCH',body:JSON.stringify({communication_disabled_until:null})}).then(()=>toast('Cleared')).catch(e=>toast(e.message));
   });
@@ -11893,16 +11895,16 @@ async function serverSettings(gid){
   const chl=box.querySelector('#ch-list');
   chl.innerHTML=[...G.channels.values()].filter(c=>c.guild_id===gid&&c.type!==4).map(c=>
     `<div class="sr" style="display:flex;justify-content:space-between"><span>${channelIcon(c)||'#'} ${esc(c.name)}</span><span><button class="iconbtn" data-edch="${c.id}"><i class="fa-solid fa-pen"></i></button><button class="iconbtn" data-delch="${c.id}"><i class="fa-solid fa-trash"></i></button></span></div>`).join('');
-  chl.querySelectorAll('[data-delch]').forEach(b=>b.onclick=()=>{ if(confirm('Delete channel?')) api(`/channels/${b.dataset.delch}`,{method:'DELETE'}).then(()=>{G.channels.delete(b.dataset.delch);serverSettings(gid);renderChannels();}).catch(e=>toast(e.message)); });
-  chl.querySelectorAll('[data-edch]').forEach(b=>b.onclick=()=>{ const c=G.channels.get(b.dataset.edch); const nn=prompt('Channel name:',c.name); if(nn) api(`/channels/${c.id}`,{method:'PATCH',body:JSON.stringify({name:nn})}).then(()=>{c.name=nn;serverSettings(gid);renderChannels();}).catch(e=>toast(e.message)); });
+  chl.querySelectorAll('[data-delch]').forEach(b=>b.onclick=async ()=>{ if(await SealDialog.confirm('Delete channel?')) api(`/channels/${b.dataset.delch}`,{method:'DELETE'}).then(()=>{G.channels.delete(b.dataset.delch);serverSettings(gid);renderChannels();}).catch(e=>toast(e.message)); });
+  chl.querySelectorAll('[data-edch]').forEach(b=>b.onclick=async ()=>{ const c=G.channels.get(b.dataset.edch); const nn=await SealDialog.prompt('Channel name:',c.name); if(nn) api(`/channels/${c.id}`,{method:'PATCH',body:JSON.stringify({name:nn})}).then(()=>{c.name=nn;serverSettings(gid);renderChannels();}).catch(e=>toast(e.message)); });
   box.querySelector('#add-ch').onclick=()=>{ const n=box.querySelector('#new-ch').value.trim(); if(!n)return; api(`/guilds/${gid}/channels`,{method:'POST',body:JSON.stringify({name:n,type:0})}).then(c=>{ingestChannel(c);serverSettings(gid);renderChannels();}).catch(e=>toast(e.message)); };
   box.querySelector('#save-guild').onclick=()=>{ const n=box.querySelector('#gname').value.trim(); api(`/guilds/${gid}`,{method:'PATCH',body:JSON.stringify({name:n})}).then(()=>{g.name=n;toast('Renamed');selectGuild(gid);}).catch(e=>toast(e.message)); };
-  box.querySelector('#leave').onclick=()=>{ if(owner){toast("Owners can't leave");return;} if(confirm('Leave server?')) api(`/users/@me/guilds/${gid}`,{method:'DELETE'}).then(()=>{G.guilds.delete(gid);closeModal();selectGuild('@me');renderRail();}).catch(e=>toast(e.message)); };
+  box.querySelector('#leave').onclick=async ()=>{ if(owner){toast("Owners can't leave");return;} if(await SealDialog.confirm('Leave server?')) api(`/users/@me/guilds/${gid}`,{method:'DELETE'}).then(()=>{G.guilds.delete(gid);closeModal();selectGuild('@me');renderRail();}).catch(e=>toast(e.message)); };
   box.querySelector('#new-invite').onclick=async()=>{ const ch=[...G.channels.values()].find(c=>c.guild_id===gid&&c.type===0); try{ const inv=await api(`/channels/${ch.id}/invites`,{method:'POST',body:JSON.stringify({max_age:86400})}); navigator.clipboard?.writeText('https://discord.gg/'+inv.code); toast('Invite copied: '+inv.code); }catch(e){toast(e.message);} };
   const rl=box.querySelector('#role-list');
   rl.innerHTML=(g.roles||[]).filter(r=>r.id!==gid).sort((a,b)=>b.position-a.position).map(r=>
     `<div class="sr" style="display:flex;justify-content:space-between"><span style="color:#${(r.color||10329501).toString(16).padStart(6,'0')}">${esc(r.name)}</span><button class="iconbtn" data-delrole="${r.id}"><i class="fa-solid fa-trash"></i></button></div>`).join('');
-  rl.querySelectorAll('[data-delrole]').forEach(b=>b.onclick=()=>{ if(confirm('Delete role?')) api(`/guilds/${gid}/roles/${b.dataset.delrole}`,{method:'DELETE'}).then(()=>{g.roles=g.roles.filter(r=>r.id!==b.dataset.delrole);serverSettings(gid);}).catch(e=>toast(e.message)); });
+  rl.querySelectorAll('[data-delrole]').forEach(b=>b.onclick=async ()=>{ if(await SealDialog.confirm('Delete role?')) api(`/guilds/${gid}/roles/${b.dataset.delrole}`,{method:'DELETE'}).then(()=>{g.roles=g.roles.filter(r=>r.id!==b.dataset.delrole);serverSettings(gid);}).catch(e=>toast(e.message)); });
   box.querySelector('#add-role').onclick=()=>{ const n=box.querySelector('#new-role').value.trim(); if(!n)return; api(`/guilds/${gid}/roles`,{method:'POST',body:JSON.stringify({name:n})}).then(r=>{(g.roles=g.roles||[]).push(r);serverSettings(gid);}).catch(e=>toast(e.message)); };
   try{ const evs=await api(`/guilds/${gid}/scheduled-events`); box.querySelector('#ev-list').innerHTML=evs.length?evs.map(e=>`<div class="sr"><i class="fa-solid fa-calendar"></i> ${esc(e.name)} — ${esc(new Date(e.scheduled_start_time).toLocaleString())}</div>`).join(''):'No events.'; }
   catch{ box.querySelector('#ev-list').textContent='—'; }
@@ -33376,7 +33378,7 @@ parent.postMessage({ t: 'ready' }, '*');
                         if (typeof GustExt !== 'undefined') {
                             const sid = GustExt.storeId(d.u || pageUrl || '');
                             const meta = sid ? (GustExt.list().find(x => x.storeId === sid) || GustExt.themeList().find(x => x.storeId === sid)) : null;
-                            if (meta && confirm('Remove "' + meta.name + '" from GUST?')) {
+                            if (meta && await SealDialog.confirm('Remove "' + meta.name + '" from GUST?')) {
                                 await GustExt.uninstall(meta.id);
                                 log('<i class="fas fa-puzzle-piece" style="color:#a78bfa"></i> Removed ' + meta.name, 'ok');
                                 removed = true;
@@ -37790,7 +37792,7 @@ _VIEWER_DL_JS +
                 el.querySelector('#xsSearchBtn').addEventListener('click', doSearch);
                 searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
                 el.querySelector('#xsInstallBtn').addEventListener('click', async () => {
-                    const v = prompt('Chrome Web Store URL or extension ID:'); if (!v) return;
+                    const v = await SealDialog.prompt('Chrome Web Store URL or extension ID:'); if (!v) return;
                     await extStoreInstall(v.trim(), null); extStoreRefreshInstalled();
                 });
                 el.querySelector('#xsFileBtn').addEventListener('click', () => { const fi = document.getElementById('extPuzzleBtn'); if (fi) fi.click(); });
@@ -37800,7 +37802,7 @@ _VIEWER_DL_JS +
             let _xsInstalling = new Set();
             async function extStoreInstall(idOrUrl, btn) {
                 const sid = GustExt.storeId(idOrUrl);
-                if (!sid) { alert('No valid Chrome Web Store extension ID found in:\n' + idOrUrl); return; }
+                if (!sid) { await SealDialog.alert('No valid Chrome Web Store extension ID found in:\n' + idOrUrl); return; }
                 if (_xsInstalling.has(sid)) return; _xsInstalling.add(sid);
                 if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner xs-spin"></i> Adding…'; }
                 try {
@@ -37809,7 +37811,7 @@ _VIEWER_DL_JS +
                     log('<i class="fas fa-puzzle-piece" style="color:#a78bfa"></i> Installed extension from Web Store', 'ok');
                 } catch (e) {
                     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-plus"></i> Add to GUST'; }
-                    alert('Could not install: ' + (e && e.message || e) + '\n\nThemes/apps aren\'t supported (extensions only). You can also download the .crx and use "Load file".');
+                    await SealDialog.alert('Could not install: ' + (e && e.message || e) + '\n\nThemes/apps aren\'t supported (extensions only). You can also download the .crx and use "Load file".');
                 } finally { _xsInstalling.delete(sid); }
             }
             function extStoreCard(item) {
@@ -37842,7 +37844,7 @@ _VIEWER_DL_JS +
                         '<div style="flex:1;min-width:0"><div class="xs-cname" style="-webkit-line-clamp:1"></div><div class="xs-cmeta">v' + (e.version || '?') + '</div></div>' +
                         '<button class="xs-open xs-inst-remove">Remove</button>';
                     row.querySelector('.xs-cname').textContent = e.name;
-                    row.querySelector('.xs-inst-remove').addEventListener('click', async () => { if (confirm('Remove ' + e.name + '?')) { await GustExt.uninstall(e.id); extStoreRefreshInstalled(); renderStoreGrid(_xsLastItems); } });
+                    row.querySelector('.xs-inst-remove').addEventListener('click', async () => { if (await SealDialog.confirm('Remove ' + e.name + '?')) { await GustExt.uninstall(e.id); extStoreRefreshInstalled(); renderStoreGrid(_xsLastItems); } });
                     sec.appendChild(row);
                 });
             }
@@ -39082,7 +39084,7 @@ _VIEWER_DL_JS +
                 const resetBtn = $("settingsResetEverything");
                 if (resetBtn) {
                     resetBtn.onclick = async () => {
-                        if (confirm("Are you sure you want to RESET EVERYTHING? This will clear all settings, bookmarks, history, and cache. This action cannot be undone.")) {
+                        if (await SealDialog.confirm("Are you sure you want to RESET EVERYTHING? This will clear all settings, bookmarks, history, and cache. This action cannot be undone.")) {
                             // Kill the iframe immediately so the page stops posting messages
                             // that could re-trigger fetches while we're tearing down.
                             try { unloadFrameContent(); } catch(e) {}
@@ -39260,14 +39262,14 @@ _VIEWER_DL_JS +
 
                 const saveFiltersBtn = $("settingsSaveFilters");
                 if (saveFiltersBtn) {
-                    saveFiltersBtn.onclick = () => {
+                    saveFiltersBtn.onclick = async () => {
                         const area = $("settingsCustomFilters");
                         if (area) {
                             try {
                                 ls.setItem(FILTER_KEY, area.value);
                                 cachedCustomFilters = null;
                                 log("Custom filters saved", "ok");
-                                alert("Adblock filter rules saved successfully!");
+                                await SealDialog.alert("Adblock filter rules saved successfully!");
                             } catch (e) {
                                 log("Failed to save filters", "err");
                             }
@@ -39877,10 +39879,10 @@ _VIEWER_DL_JS +
                     } catch (_) {}
                 }
                 if (customSearchSave) {
-                    customSearchSave.onclick = () => {
+                    customSearchSave.onclick = async () => {
                         const val = customSearchInput.value.trim();
                         if (!val || !val.includes("{q}")) {
-                            alert("Please enter a valid search URL with {q} as the query placeholder.");
+                            await SealDialog.alert("Please enter a valid search URL with {q} as the query placeholder.");
                             return;
                         }
                         try { ls.setItem(CUSTOM_SEARCH_URL_KEY, val); } catch (_) {}
@@ -41880,8 +41882,8 @@ _VIEWER_DL_JS +
                     if (_ctxSetting) _ctxSetting.classList.toggle('on', val);
                 }
 
-                function _setWisp(val, savePreference = false) {
-                    if (val && !_useWisp && !window.confirm('WISP proxy warning: we do not pre-verify what free/public WISP servers collect. Your prompts and API key may be exposed to the relay. Enable proxying only if you trust the selected relay. Continue?')) return;
+                async function _setWisp(val, savePreference = false) {
+                    if (val && !_useWisp && !await SealDialog.confirm('WISP proxy warning: we do not pre-verify what free/public WISP servers collect. Your prompts and API key may be exposed to the relay. Enable proxying only if you trust the selected relay. Continue?')) return;
                     _useWisp = !!val;
                     try {
                         localStorage.setItem('gust_ai_wisp', String(_useWisp));
@@ -42619,7 +42621,7 @@ _VIEWER_DL_JS +
                     mi('mi:build', 'More tools', null, { sub: [
                         mi('fa-solid fa-wand-magic-sparkles', 'GUST Assistant', () => { const b = $('aiBtn'); if (b) b.click(); }, { accel: 'Alt+A' }),
                         mi('mi:download', 'Save page as...', savePageAs, { accel: 'Ctrl+S' }),
-                        mi('mi:edit', 'Name window...', () => { try { const n = prompt('Window name:', document.title); if (n) document.title = n; } catch (_) {} }),
+                        mi('mi:edit', 'Name window...', async () => { try { const n = await SealDialog.prompt('Window name:', document.title); if (n) document.title = n; } catch (_) {} }),
                         mi('mi:visibility', 'Task manager', () => { const b = $('metricsBtn'); if (b) b.click(); }, { accel: 'Shift+Esc' }),
                         mi('mi:build', 'Developer tools', () => { const b = $('codeBtn'); if (b) b.click(); }, { accel: 'F12' })
                     ] }),
@@ -45550,17 +45552,17 @@ _VIEWER_DL_JS +
                 (() => {
                     const cp = $('plusCopyPreset'), pp = $('plusPastePreset'), ra = $('plusResetAll'),
                         pm = $('plusPxMore'), pr = $('plusPxReset');
-                    if (cp) cp.addEventListener('click', () => {
+                    if (cp) cp.addEventListener('click', async () => {
                         const j = JSON.stringify(plusCfg);
                         let ok = false;
                         try { navigator.clipboard.writeText(j); ok = true; } catch (_) {}
-                        if (!ok) { try { prompt('Copy your GUST+ preset:', j); } catch (_) {} }
+                        if (!ok) { try { await SealDialog.prompt('Copy your GUST+ preset:', j); } catch (_) {} }
                         cp.innerHTML = '<i class="fas fa-check"></i> Copied';
                         setTimeout(() => { cp.innerHTML = '<i class="fas fa-copy"></i> Copy'; }, 1400);
                     });
-                    if (pp) pp.addEventListener('click', () => {
+                    if (pp) pp.addEventListener('click', async () => {
                         let j = null;
-                        try { j = prompt('Paste a GUST+ preset:'); } catch (_) {}
+                        try { j = await SealDialog.prompt('Paste a GUST+ preset:'); } catch (_) {}
                         if (!j) return;
                         try { plusCfg = plusNormalize(JSON.parse(j)); } catch (_) { return; }
                         plusApplyChange(); plusRenderBase();
@@ -45871,17 +45873,17 @@ _VIEWER_DL_JS +
                         a.click();
                         setTimeout(() => URL.revokeObjectURL(a.href), 1500);
                     });
-                    if (expJson) expJson.addEventListener('click', () => {
+                    if (expJson) expJson.addEventListener('click', async () => {
                         const j = JSON.stringify(cskinParts);
                         let ok = false;
                         try { navigator.clipboard.writeText(j); ok = true; } catch (_) {}
-                        if (!ok) { try { prompt('Copy your Custom CSS JSON:', j); } catch (_) {} }
+                        if (!ok) { try { await SealDialog.prompt('Copy your Custom CSS JSON:', j); } catch (_) {} }
                         expJson.innerHTML = '<i class="fas fa-check"></i> Copied';
                         setTimeout(() => { expJson.innerHTML = '<i class="fas fa-copy"></i> Copy JSON'; }, 1400);
                     });
-                    if (impBtn) impBtn.addEventListener('click', () => {
+                    if (impBtn) impBtn.addEventListener('click', async () => {
                         let txt = null;
-                        try { txt = prompt('Paste Custom Skin JSON or raw CSS:'); } catch (_) {}
+                        try { txt = await SealDialog.prompt('Paste Custom Skin JSON or raw CSS:'); } catch (_) {}
                         if (!txt || !txt.trim()) return;
                         try {
                             const parsed = JSON.parse(txt);
@@ -48983,7 +48985,7 @@ _VIEWER_DL_JS +
                         row.querySelector('.exp-sub').textContent = 'Theme · v' + (th.version || '?') + ' · active';
                         row.querySelector('.exp-thdel').addEventListener('click', async ev => {
                             ev.stopPropagation();
-                            if (confirm('Remove this theme?')) { await GustExt.uninstall(th.id); reopenPanel(); }
+                            if (await SealDialog.confirm('Remove this theme?')) { await GustExt.uninstall(th.id); reopenPanel(); }
                         });
                     });
                     panel.querySelector('#extInstallBtn').addEventListener('click', () => fileInput.click());
@@ -48991,7 +48993,7 @@ _VIEWER_DL_JS +
                     panel.querySelectorAll('.exp-row[data-id]').forEach(row => {
                         const id = row.dataset.id;
                         row.querySelector('.exp-sw').addEventListener('click', async ev => { ev.stopPropagation(); const e = GustExt.list().find(x => x.id === id); await GustExt.setEnabled(id, !(e && e.enabled)); reopenPanel(); });
-                        const del = row.querySelector('.exp-del'); if (del) del.addEventListener('click', async ev => { ev.stopPropagation(); if (confirm('Remove this extension?')) { await GustExt.uninstall(id); reopenPanel(); } });
+                        const del = row.querySelector('.exp-del'); if (del) del.addEventListener('click', async ev => { ev.stopPropagation(); if (await SealDialog.confirm('Remove this extension?')) { await GustExt.uninstall(id); reopenPanel(); } });
                         const opt = row.querySelector('.exp-opt'); if (opt) opt.addEventListener('click', ev => { ev.stopPropagation(); closePanel(); GustExt.openPage(id, GustExt.optionsPath(id)); });
                     });
                     panel.classList.remove('closing');
@@ -49022,7 +49024,7 @@ _VIEWER_DL_JS +
                     const file = fileInput.files && fileInput.files[0]; fileInput.value = '';
                     if (!file) return;
                     try { const buf = await file.arrayBuffer(); await GustExt.install(buf, file.name); log('<i class="fas fa-puzzle-piece" style="color:#a78bfa"></i> Installed ' + file.name, 'ok'); if (panel.classList.contains('open')) reopenPanel(); }
-                    catch (e) { alert('Failed to load extension: ' + (e && e.message || e)); }
+                    catch (e) { await SealDialog.alert('Failed to load extension: ' + (e && e.message || e)); }
                 });
 
                 // ── One-click install from a proxied extension detail page's
@@ -49041,7 +49043,7 @@ _VIEWER_DL_JS +
                         log('<i class="fas fa-' + (isTheme ? 'palette' : 'puzzle-piece') + '" style="color:#a78bfa"></i> Installed ' + (isTheme ? 'theme ' : '') + (meta ? meta.name : 'extension') + ' from Web Store', 'ok');
                         ok = true;
                     } catch (e) {
-                        alert('Could not install from Web Store: ' + (e && e.message || e) + '\n\nSome items are themes/apps (not extensions) or region-locked. You can also download the .crx and use "Load extension".');
+                        await SealDialog.alert('Could not install from Web Store: ' + (e && e.message || e) + '\n\nSome items are themes/apps (not extensions) or region-locked. You can also download the .crx and use "Load extension".');
                     } finally {
                         storeBusy = false;
                         try { if (replyTo) _sendToFrame(replyTo, { t: 'extinstalled', ok }, '*'); } catch (e) {}
@@ -50713,7 +50715,8 @@ _VIEWER_DL_JS +
         </div>
     </div>
 
-    <script src="/js/cmdbar.js" defer></script>
+    <script src="/seal-fx.js" defer></script>
+<script src="/js/cmdbar.js" defer></script>
 </body>
 
 </html>

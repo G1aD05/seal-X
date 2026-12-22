@@ -29,8 +29,13 @@ if (!fs.existsSync(publicDir)) {
 }
 
 const dist = path.join(here, "dist");
-fs.rmSync(dist, { recursive: true, force: true });
+// Game files may be put into dist/ by hand (dist/1 is gitignored), so a rebuild must never delete them.
+// Everything else is cleared and copied again.
+const KEEP = new Set(["1", "tools", "gameIcons"]);
 fs.mkdirSync(dist, { recursive: true });
+for (const name of fs.readdirSync(dist)) {
+  if (!KEEP.has(name)) fs.rmSync(path.join(dist, name), { recursive: true, force: true });
+}
 
 const SKIP_NAMES = new Set([".DS_Store", "node_modules", ".git", "Thumbs.db"]);
 function copyTree(from, label, skipRelDirs = []) {
@@ -55,7 +60,10 @@ console.log("Building worker/dist");
 // only hands them out after asking the server whether the visitor is Tier 6.
 copyTree(publicDir, "public", ["uploads"]);
 if (staticDir) copyTree(staticDir, "static");
-else console.warn("  ! no static/ folder found (tried: " + staticCandidates.join(", ") + ") - games/tools/icons NOT included");
+else console.log("  no static/ folder: using the game files already in dist/");
+for (const name of KEEP) {
+  if (!fs.existsSync(path.join(dist, name))) console.warn(`  ! dist/${name} is missing, so /${name}/ will NOT load from this site`);
+}
 
 // ---- split files ------------------------------------------------------------
 // index.js imports ./split-manifest.json, so it must exist next to it. Look for the one

@@ -1,3 +1,5 @@
 node_modules/
 .DS_Store
 .wrangler/
+server/worker/dist/1
+server/public/1
