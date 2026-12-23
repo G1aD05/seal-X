@@ -84,6 +84,13 @@ location.replace('/gust.html'+(u?'?url='+encodeURIComponent(u):''));}
 #gmask{position:fixed;inset:0;z-index:200;display:none}
 #gmask.show{display:block}
 #b-tools{display:none}
+#b-inject{font:700 12px var(--font-mono)}
+html.chrome #b-inject{display:none}
+#injdlg .modal{max-height:85vh;overflow:auto}
+#injdlg input[type=text],#injdlg select,#injdlg textarea{width:100%;box-sizing:border-box;margin:0}
+#injdlg textarea{resize:vertical;padding:8px;background:var(--bg-3);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font:12px var(--font-mono)}
+#inj-code{min-height:180px}
+#injdlg .inj-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 #ext-icons{display:flex;gap:4px;min-width:0;max-width:30vw;overflow-x:auto;scrollbar-width:none}
 #ext-icons img{width:18px;height:18px;object-fit:contain}
 #ext-icons .letter{font:700 14px var(--font-display)}
@@ -146,6 +153,7 @@ html.chrome #view,html.chrome #status{display:none!important}
   <button class="tb-btn" id="b-shield" title="Ad blocker" aria-label="Ad blocker" aria-haspopup="true" data-ic="shield"></button>
   <div id="ext-icons" role="group" aria-label="Installed extensions"></div>
   <button class="tb-btn" id="b-ext" title="Extensions" aria-label="Extensions" data-ic="puzzle"></button>
+  <button class="tb-btn" id="b-inject" title="JavaScript injector" aria-label="JavaScript injector">JS</button>
   <button class="tb-btn" id="b-tools" title="GUST tools" aria-label="GUST tools" data-ic="ellipsis"></button>
   <div class="eng" id="eng" role="group" aria-label="Proxy engine" title="Switch proxy engine (the current page reopens in the other one)">
     <button type="button" data-eng="scramjet">Scramjet</button>
@@ -208,6 +216,29 @@ html.chrome #view,html.chrome #status{display:none!important}
   </div>
 </div>
 
+<div id="injdlg" class="modal-overlay hidden">
+  <div class="modal" role="dialog" aria-label="JavaScript injector">
+    <button class="modal-close" id="inj-close" data-ic="x" aria-label="Close"></button>
+    <h2>JavaScript injector</h2>
+    <p class="modal-note">For the Scramjet engine. Scripts are saved in this browser only. A script can read and change everything on the pages it matches, including passwords, so only paste code you understand.</p>
+    <label class="field-label" for="inj-pick">Script</label>
+    <select id="inj-pick"></select>
+    <label class="field-label" for="inj-name">Name</label>
+    <input type="text" id="inj-name" spellcheck="false">
+    <label class="field-label" for="inj-match">Run on (one per line)</label>
+    <textarea id="inj-match" rows="2" spellcheck="false" placeholder="example.com&#10;https://*.wikipedia.org/wiki/*"></textarea>
+    <label class="field-label" for="inj-code">JavaScript</label>
+    <textarea id="inj-code" spellcheck="false" placeholder="document.body.style.background = 'pink';"></textarea>
+    <div class="inj-row">
+      <select id="inj-at" style="width:auto" aria-label="When to run"><option value="end">After the page loads</option><option value="start">Before page scripts</option></select>
+      <label><input type="checkbox" id="inj-frames"> Iframes too</label>
+      <label><input type="checkbox" id="inj-on" checked> Enabled</label>
+    </div>
+    <div class="inj-row"><button class="btn-primary" type="button" id="inj-save">Save and reload</button><button class="btn-ghost" type="button" id="inj-del">Delete</button></div>
+    <p class="modal-note" id="inj-msg" role="status"></p>
+  </div>
+</div>
+
 <div id="gmask"></div>
 <div class="gmenu" id="extpop" role="dialog"><iframe id="extframe" sandbox="allow-scripts allow-forms allow-modals"></iframe></div>
 <div class="gmenu" id="gmenu" role="menu"></div>
@@ -231,6 +262,8 @@ html.chrome #view,html.chrome #status{display:none!important}
 <script src="/js/seal-adblock.js"></script>
 <!-- extensions for the Scramjet engine -->
 <script src="/js/seal-ext.js"></script>
+<!-- your own scripts for the Scramjet engine -->
+<script src="/js/seal-inject.js"></script>
 <!-- Ultraviolet (config + bundle are shared with /uv-sw.js, the service worker, scope /~/uv/) -->
 <script src="/uv/uv.bundle.js"></script>
 <script src="/uv/uv.config.js"></script>
@@ -485,7 +518,7 @@ async function navigate(t,input){
       t.el.src=self.__uv$config.prefix+self.__uv$config.encodeUrl(url);
     } else {
       const c=await startScramjet(); await SealExt.ready; hideStatus();
-      if(!t.frame) t.frame=c.createFrame(t.el,{plugins:[SealAdblock.plugin(t),SealExt.plugin(t)]});
+      if(!t.frame) t.frame=c.createFrame(t.el,{plugins:[SealAdblock.plugin(t),SealExt.plugin(t),SealInject.plugin()]});
       t.frame.go(url);
     }
   }catch(e){
@@ -647,6 +680,45 @@ $('#b-ext').onclick=()=>{ extMsg.textContent=''; renderExts(); extDlg.classList.
 const closeExt=()=>{ extDlg.classList.add('hidden'); if(extDirty&&cur&&cur.url) $('#b-reload').click(); extDirty=false; };
 $('#ext-close').onclick=closeExt; extDlg.onclick=e=>{ if(e.target===extDlg) closeExt(); };
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&!extDlg.classList.contains('hidden')) closeExt(); });
+
+/* ═══ JavaScript injector (Scramjet only) ═══ */
+const injDlg=$('#injdlg'), injPick=$('#inj-pick'), injMsg=$('#inj-msg');
+let injId=null;
+function injShow(id){
+  const list=SealInject.list(), s=list.find(x=>x.id===id);
+  injId=s?s.id:null;
+  injPick.replaceChildren(new Option('New script',''),...list.map(x=>new Option(x.name+(x.enabled?'':' (off)'),x.id)));
+  injPick.value=injId||'';
+  $('#inj-name').value=s?s.name:''; $('#inj-match').value=s?s.match:''; $('#inj-code').value=s?s.code:'';
+  $('#inj-at').value=s?s.runAt:'end'; $('#inj-frames').checked=!!(s&&s.frames); $('#inj-on').checked=s?s.enabled:true;
+  $('#inj-del').disabled=!s;
+}
+const injClose=()=>injDlg.classList.add('hidden');
+$('#b-inject').onclick=()=>{
+  injMsg.textContent=proxyEng==='ultraviolet'?'Switch to Scramjet to run scripts.':'';
+  injShow(injId); injDlg.classList.remove('hidden');
+};
+$('#inj-close').onclick=injClose; injDlg.onclick=e=>{ if(e.target===injDlg) injClose(); };
+addEventListener('keydown',e=>{ if(e.key==='Escape') injClose(); });
+injPick.onchange=()=>{ injMsg.textContent=''; injShow(injPick.value); };
+$('#inj-save').onclick=()=>{
+  const code=$('#inj-code').value, h=SealInject.header(code);
+  const match=$('#inj-match').value.trim()||h.match.join('\n');
+  if(!code.trim()||!match){ injMsg.textContent='Add some code and at least one site (use * for every site).'; return; }
+  const s={id:injId||String(Date.now()), name:$('#inj-name').value.trim()||h.name||'Untitled script', match, code,
+    runAt:h.runAt?(h.runAt==='start'?'start':'end'):$('#inj-at').value, frames:$('#inj-frames').checked, enabled:$('#inj-on').checked};
+  const list=SealInject.list(), i=list.findIndex(x=>x.id===s.id);
+  if(i<0) list.push(s); else list[i]=s;
+  try{ SealInject.save(list); }catch(e){ injMsg.textContent='Could not save: browser storage is full or blocked.'; return; }
+  injShow(s.id); injMsg.textContent='Saved.';
+  if(cur.url) $('#b-reload').click();
+};
+$('#inj-del').onclick=async()=>{
+  const id=injId;
+  if(!id||!await SealDialog.confirm('Delete this script?')) return;
+  SealInject.save(SealInject.list().filter(x=>x.id!==id)); injShow(null); injMsg.textContent='Deleted.';
+  if(cur.url) $('#b-reload').click();
+};
 
 /* ═══ Wire up the chrome ═══ */
 newTabBtn.onclick=()=>makeTab();
