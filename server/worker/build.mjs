@@ -38,18 +38,32 @@ for (const name of fs.readdirSync(dist)) {
 }
 
 const SKIP_NAMES = new Set([".DS_Store", "node_modules", ".git", "Thumbs.db"]);
+// Rewriting every game on every build is what takes minutes, above all on a hard drive. Copies keep
+// the source's modified time, so a file whose size and time still match is left alone.
+let copied = 0, unchanged = 0;
+function isSame(src, dest) {
+  const a = fs.statSync(src);
+  if (a.isDirectory()) return false;
+  const b = fs.statSync(dest, { throwIfNoEntry: false });
+  const same = !!b && a.size === b.size && Math.abs(a.mtimeMs - b.mtimeMs) < 2000;
+  if (same) unchanged++; else copied++;
+  return same;
+}
 function copyTree(from, label, skipRelDirs = []) {
+  const started = Date.now();
+  copied = unchanged = 0;
   fs.cpSync(from, dist, {
     recursive: true,
     force: true,
-    filter: (src) => {
+    preserveTimestamps: true,
+    filter: (src, dest) => {
       const rel = path.relative(from, src).split(path.sep).join("/");
       if (SKIP_NAMES.has(path.basename(src))) return false;
       if (skipRelDirs.includes(rel)) return false; // runtime upload folders live on the server
-      return true;
+      return !isSame(src, dest);
     },
   });
-  console.log(`  + ${label}: ${from}`);
+  console.log(`  + ${label}: ${from} (${copied} copied, ${unchanged} unchanged, ${((Date.now() - started) / 1000).toFixed(1)} s)`);
 }
 
 console.log("Building worker/dist");
@@ -106,19 +120,38 @@ for (const [key, entry] of Object.entries(splitManifest)) {
 }
 if (Object.keys(splitManifest).length) console.log(`  split files with all parts present: ${splitOk}/${Object.keys(splitManifest).length}`);
 
+const sizes = {}; // "/path" -> bytes, reused for the offline file list
 let files = 0, biggest = { size: 0, file: "" };
-(function walk(d) {
+(function walk(d, rel) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {
     const p = path.join(d, e.name);
-    if (e.isDirectory()) walk(p);
+    if (e.isDirectory()) walk(p, rel + "/" + e.name);
     else {
       files++;
       const s = fs.statSync(p).size;
+      sizes[rel + "/" + e.name] = s;
       if (s > biggest.size) biggest = { size: s, file: path.relative(dist, p) };
     }
   }
-})(dist);
+})(dist, "");
 
 console.log(`Done: ${files} files in dist (largest: ${biggest.file}, ${(biggest.size / 1048576).toFixed(1)} MiB)`);
+// ---- offline file list -------------------------------------------------------
+// storage.html reads this to know what to download and how big it is.
+const offline = {};
+const NOT_OFFLINE = /^\/(uploads|scramjet|uv|libcurl[^/]*|baremux|baremod|epoxy|controller)\/|^\/(gust|proxy|screenlink)\.html$|^\/js\/screenlink-ui\.js$|\/\.|\/_(headers|redirects)$|^\/offline-manifest\.json$/;
+const parts = new Set();
+for (const [key, entry] of Object.entries(splitManifest)) {
+  const full = "/" + key.split("/").filter(Boolean).join("/");
+  const dir = full.slice(0, full.lastIndexOf("/") + 1);
+  entry.parts.forEach((p) => parts.add(dir + p.name));
+  if (entry.parts.every((p) => fs.existsSync(path.join(dist, dir, p.name)))) offline[full] = entry.size;
+}
+for (const [r, s] of Object.entries(sizes)) if (!parts.has(r)) offline[r] = s;
+// loose archives at the site root aren't part of the site (game files live under /1/ and /tools/)
+for (const r of Object.keys(offline)) if (NOT_OFFLINE.test(r) || /^\/[^/]+\.zip$/.test(r)) delete offline[r];
+fs.writeFileSync(path.join(dist, "offline-manifest.json"), JSON.stringify(offline));
+console.log(`  + offline file list: ${Object.keys(offline).length} files`);
+
 if (files > 20000) console.warn("  ! Over 20,000 files: Workers Free will reject this. Workers Paid allows 100,000 (Wrangler >= 4.34).");
 if (biggest.size > 25 * 1048576) console.warn("  ! A file is over 25 MiB, which Cloudflare rejects. Run deploy/split-static.mjs split (or move it to R2/Supabase / shrink it).");

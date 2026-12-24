@@ -2545,14 +2545,18 @@ app.delete('/api/chat/messages/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
-// ── Built-in AI (Groq) ──────────────────────────────────────────────────
-// Signed-in users chat with a model served by Groq (default openai/gpt-oss-120b). Set GROQ_API_KEY (required),
-// GROQ_MODEL, AI_THINK (low|medium|high), GROQ_API_BASE (only for a proxy), and AI_DISABLED=1 to switch it
-// off. The scripting docs are no longer sent to the model. The key never reaches browsers, the conversation
-// isn't stored, and the model has no access to site data (only the sandbox tools in ai-tools.js).
+// ── Built-in AI (Groq or NVIDIA NIM) ──────────────────────────────────────────────────
+// Signed-in users chat with a model on Groq or NVIDIA NIM. AI_PROVIDER = groq | nvidia; if unset, Groq is used
+// when it has a key, otherwise NVIDIA when that has one.
+//   Groq:   GROQ_API_KEY,   optional GROQ_MODEL (default openai/gpt-oss-120b), GROQ_API_BASE, AI_THINK (low|medium|high)
+//   NVIDIA: NVIDIA_API_KEY, optional NVIDIA_MODEL (default z-ai/glm-5.3-flash), NVIDIA_API_BASE
+// AI_DISABLED=1 switches it off. The scripting docs are no longer sent to the model. The key never reaches
+// browsers, the conversation isn't stored, and the model has no access to site data (only the sandbox tools in ai-tools.js).
 const { createAiService, sanitizeMessages } = require('./groq-ai');
 const AI_DISABLED = /^(1|true|yes)$/i.test(process.env.AI_DISABLED || '');
-const ai = createAiService({ host: process.env.GROQ_API_BASE, apiKey: process.env.GROQ_API_KEY, model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b', think: process.env.AI_THINK });
+const AI_PROVIDER = String(process.env.AI_PROVIDER || (!process.env.GROQ_API_KEY && process.env.NVIDIA_API_KEY ? 'nvidia' : 'groq')).trim().toLowerCase();
+const aiEnv = AI_PROVIDER === 'nvidia' ? 'NVIDIA' : 'GROQ';
+const ai = createAiService({ provider: AI_PROVIDER, host: process.env[aiEnv + '_API_BASE'], apiKey: process.env[aiEnv + '_API_KEY'], model: process.env[aiEnv + '_MODEL'], think: process.env.AI_THINK });
 const AI_PER_MINUTE = 10, AI_MAX_CONCURRENT = 3, AI_TIMEOUT_MS = 180000;
 const aiHits = new Map(), aiBusyUsers = new Set();
 app.get('/api/ai/status', requireLogin, async (req, res) => {

@@ -48,8 +48,8 @@ location.replace('/gust.html'+(u?'?url='+encodeURIComponent(u):''));}
 .addr-ic{position:absolute;left:14px;width:16px;height:16px;display:grid;place-items:center;color:var(--text-3);pointer-events:none}
 .addr{flex:1;min-width:0;height:36px;padding:0 16px 0 38px;background:var(--bg-3);border:1px solid var(--border);border-radius:99px;color:var(--text);font:13.5px var(--font-mono);outline:0;transition:border-color .15s,box-shadow .15s}
 .addr:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
-.bar{position:fixed;top:calc(var(--header-h) + var(--tabs-h) + var(--tool-h) - 1px);left:0;height:2px;width:0;opacity:0;background:var(--accent);z-index:92;transition:width .35s ease,opacity .3s}
-#view{position:fixed;left:0;right:0;bottom:0;top:calc(var(--header-h) + var(--tabs-h) + var(--tool-h));background:var(--bg)}
+.bar{position:fixed;top:calc(var(--header-h) + var(--tabs-h) + var(--tool-h) + var(--bm-h) - 1px);left:0;height:2px;width:0;opacity:0;background:var(--accent);z-index:92;transition:width .35s ease,opacity .3s}
+#view{position:fixed;left:0;right:0;bottom:0;top:calc(var(--header-h) + var(--tabs-h) + var(--tool-h) + var(--bm-h));background:var(--bg)}
 .pframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;display:none}
 .pframe.active{display:block}
 /* new-tab page lives inside the view, above the frames */
@@ -85,6 +85,15 @@ location.replace('/gust.html'+(u?'?url='+encodeURIComponent(u):''));}
 #gmask.show{display:block}
 #b-tools{display:none}
 #b-inject{font:700 12px var(--font-mono)}
+#bmbar{position:fixed;left:0;right:0;top:calc(var(--header-h) + var(--tabs-h) + var(--tool-h));height:var(--bm-h);z-index:89;display:none;align-items:center;gap:4px;padding:0 12px;overflow-x:auto;background:var(--bg-2);border-bottom:1px solid var(--border);scrollbar-width:none}
+:root{--bm-h:0px}
+html.has-bm{--bm-h:34px}
+html.has-bm #bmbar{display:flex}
+html.chrome #bmbar{display:none}
+#bmbar button{flex:0 0 auto;max-width:180px;height:26px;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--border);border-radius:8px;background:var(--bg-3);color:var(--text);font:12px var(--font-display);cursor:pointer}
+#bmbar button:hover{background:var(--bg-4)}
+#inj-toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:220;max-width:90vw;padding:8px 14px;background:var(--bg-2);border:1px solid var(--border-2);border-radius:var(--radius-md);color:var(--text);font:13px var(--font-display);overflow-wrap:anywhere}
+#inj-toast:empty{display:none}
 html.chrome #b-inject{display:none}
 #injdlg .modal{max-height:85vh;overflow:auto}
 #injdlg input[type=text],#injdlg select,#injdlg textarea{width:100%;box-sizing:border-box;margin:0}
@@ -161,7 +170,9 @@ html.chrome #view,html.chrome #status{display:none!important}
     <button type="button" data-eng="gust">GUST</button>
   </div>
 </div>
+<div id="bmbar" role="toolbar" aria-label="Scripts"></div>
 <div class="bar" id="bar"></div>
+<div id="inj-toast" role="status"></div>
 
 <div id="view">
   <main id="home" class="show">
@@ -220,21 +231,21 @@ html.chrome #view,html.chrome #status{display:none!important}
   <div class="modal" role="dialog" aria-label="JavaScript injector">
     <button class="modal-close" id="inj-close" data-ic="x" aria-label="Close"></button>
     <h2>JavaScript injector</h2>
-    <p class="modal-note">For the Scramjet engine. Scripts are saved in this browser only. A script can read and change everything on the pages it matches, including passwords, so only paste code you understand.</p>
+    <p class="modal-note">Click a script in the bar to run it on the open page, or right-click it to edit. Scripts are saved in this browser only. A script can read and change everything on the pages it matches, including passwords, so only paste code you understand.</p>
     <label class="field-label" for="inj-pick">Script</label>
     <select id="inj-pick"></select>
     <label class="field-label" for="inj-name">Name</label>
     <input type="text" id="inj-name" spellcheck="false">
-    <label class="field-label" for="inj-match">Run on (one per line)</label>
-    <textarea id="inj-match" rows="2" spellcheck="false" placeholder="example.com&#10;https://*.wikipedia.org/wiki/*"></textarea>
+    <label class="field-label" for="inj-match">Run automatically on (optional, one per line)</label>
+    <textarea id="inj-match" rows="2" spellcheck="false" placeholder="Leave empty to run only when clicked&#10;example.com"></textarea>
     <label class="field-label" for="inj-code">JavaScript</label>
-    <textarea id="inj-code" spellcheck="false" placeholder="document.body.style.background = 'pink';"></textarea>
+    <textarea id="inj-code" spellcheck="false" placeholder="document.body.style.background = 'pink';   (javascript: bookmarklets work too)"></textarea>
     <div class="inj-row">
       <select id="inj-at" style="width:auto" aria-label="When to run"><option value="end">After the page loads</option><option value="start">Before page scripts</option></select>
       <label><input type="checkbox" id="inj-frames"> Iframes too</label>
-      <label><input type="checkbox" id="inj-on" checked> Enabled</label>
+      <label><input type="checkbox" id="inj-on" checked> Auto-run on</label>
     </div>
-    <div class="inj-row"><button class="btn-primary" type="button" id="inj-save">Save and reload</button><button class="btn-ghost" type="button" id="inj-del">Delete</button></div>
+    <div class="inj-row"><button class="btn-primary" type="button" id="inj-save">Save</button><button class="btn-ghost" type="button" id="inj-run">Save and run</button><button class="btn-ghost" type="button" id="inj-del">Delete</button></div>
     <p class="modal-note" id="inj-msg" role="status"></p>
   </div>
 </div>
@@ -390,7 +401,7 @@ let tabs=[], cur=null, nextId=1;
 function normalize(input){
   let s=(input||'').trim(); if(!s) return '';
   if(/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) return s;
-  if(/^(about|data|blob|javascript):/i.test(s)) return '';
+  if(/^(about|data|blob|javascript):/i.test(s)) return '';   // javascript: is run by the address bar handler
   if(!/\s/.test(s) && (/^localhost(:\d+)?(\/|$)/i.test(s) || /^[\w-]+(\.[\w-]+)+(:\d+)?([\/?#].*)?$/.test(s) || /^\d{1,3}(\.\d{1,3}){3}(:\d+)?([\/?#].*)?$/.test(s))) return 'https://'+s;
   return ENGINES[engine].replace('%s',encodeURIComponent(s));
 }
@@ -695,34 +706,35 @@ function injShow(id){
 }
 const injClose=()=>injDlg.classList.add('hidden');
 $('#b-inject').onclick=()=>{
-  injMsg.textContent=proxyEng==='ultraviolet'?'Switch to Scramjet to run scripts.':'';
+  injMsg.textContent=proxyEng==='ultraviolet'?'Auto-run needs Scramjet.':'';
   injShow(injId); injDlg.classList.remove('hidden');
 };
 $('#inj-close').onclick=injClose; injDlg.onclick=e=>{ if(e.target===injDlg) injClose(); };
 addEventListener('keydown',e=>{ if(e.key==='Escape') injClose(); });
 injPick.onchange=()=>{ injMsg.textContent=''; injShow(injPick.value); };
-$('#inj-save').onclick=()=>{
+function injStore(){
   const code=$('#inj-code').value, h=SealInject.header(code);
   const match=$('#inj-match').value.trim()||h.match.join('\n');
-  if(!code.trim()||!match){ injMsg.textContent='Add some code and at least one site (use * for every site).'; return; }
+  if(!code.trim()){ injMsg.textContent='Add some code first.'; return null; }
   const s={id:injId||String(Date.now()), name:$('#inj-name').value.trim()||h.name||'Untitled script', match, code,
     runAt:h.runAt?(h.runAt==='start'?'start':'end'):$('#inj-at').value, frames:$('#inj-frames').checked, enabled:$('#inj-on').checked};
   const list=SealInject.list(), i=list.findIndex(x=>x.id===s.id);
   if(i<0) list.push(s); else list[i]=s;
-  try{ SealInject.save(list); }catch(e){ injMsg.textContent='Could not save: browser storage is full or blocked.'; return; }
-  injShow(s.id); injMsg.textContent='Saved.';
-  if(cur.url) $('#b-reload').click();
-};
+  try{ SealInject.save(list); }catch(e){ injMsg.textContent='Could not save: browser storage is full or blocked.'; return null; }
+  injShow(s.id); injBar(); injMsg.textContent='Saved.';
+  return s;
+}
+$('#inj-save').onclick=injStore;
+$('#inj-run').onclick=()=>{ const s=injStore(); if(s){ injClose(); runScript(s); } };
 $('#inj-del').onclick=async()=>{
   const id=injId;
   if(!id||!await SealDialog.confirm('Delete this script?')) return;
-  SealInject.save(SealInject.list().filter(x=>x.id!==id)); injShow(null); injMsg.textContent='Deleted.';
-  if(cur.url) $('#b-reload').click();
+  SealInject.save(SealInject.list().filter(x=>x.id!==id)); injShow(null); injBar(); injMsg.textContent='Deleted.';
 };
 
 /* ═══ Wire up the chrome ═══ */
 newTabBtn.onclick=()=>makeTab();
-$('#addr-form').onsubmit=e=>{e.preventDefault(); navigate(cur,addr.value); addr.blur()};
+$('#addr-form').onsubmit=e=>{e.preventDefault(); const v=addr.value.trim(); if(/^javascript:/i.test(v)){ runScript({name:'Bookmarklet',code:v}); addr.value=cur.url; } else navigate(cur,v); addr.blur()};
 $('#home-form').onsubmit=e=>{e.preventDefault(); navigate(cur,$('#home-input').value); $('#home-input').value=''};
 document.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>navigate(cur,a.dataset.go));
 addr.onfocus=()=>addr.select();
@@ -1004,6 +1016,28 @@ else if(saved&&saved.urls&&saved.urls.length){
 else makeTab();
 startEngine(proxyEng).catch(()=>{});
 }
+
+/* one-click bookmarklet bar: runs on the open page, no reload */
+let toastTimer=0;
+function toast(msg){ const t=$('#inj-toast'); t.textContent=msg; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{t.textContent=''},msg.startsWith('Ran ')?1500:6000); }
+function runScript(s){
+  if(!cur||!cur.url||cur.loading) return toast(cur&&cur.loading?'Wait for the page to finish loading.':'Open a page first.');
+  const error=SealInject.runNow(cur.el.contentWindow,s);
+  toast(error?s.name+': '+error:'Ran '+s.name);
+}
+function injEdit(id){ injMsg.textContent=''; injShow(id); injDlg.classList.remove('hidden'); }
+function injBar(){
+  const list=SealInject.list(), box=$('#bmbar');
+  document.documentElement.classList.toggle('has-bm',list.length>0&&!document.documentElement.classList.contains('chrome'));
+  box.replaceChildren(...list.map(s=>{
+    const b=document.createElement('button'); b.type='button'; b.textContent=s.name; b.title='Run '+s.name+' (right-click to edit)';
+    b.onclick=()=>runScript(s);
+    b.oncontextmenu=e=>{ e.preventDefault(); injEdit(s.id); };
+    return b;
+  }));
+}
+injBar();
+addEventListener('storage',e=>{ if(e.key==='sealInjector.v1') injBar(); });
 </script>
 </body>
 </html>

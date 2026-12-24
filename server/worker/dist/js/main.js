@@ -271,6 +271,11 @@ function ensureProfileNavLink() {
   shopLink.className = 'dock-item' + (location.pathname.endsWith('shop.html') ? ' active' : '');
   shopLink.innerHTML = `<span class="dock-icon">${sealIcon('shopping-bag', { size: 17 })}</span><span class="dock-label">Shop</span>`;
 
+  const offlineLink = document.createElement('a');
+  offlineLink.href = 'storage.html';
+  offlineLink.className = 'dock-item' + (/\/storage(\.html)?$/.test(location.pathname) ? ' active' : '');
+  offlineLink.innerHTML = `<span class="dock-icon">${sealIcon('download', { size: 17 })}</span><span class="dock-label">Offline</span>`;
+
   const profileLink = document.createElement('a');
   profileLink.className = 'dock-item' + (location.pathname.endsWith('profile.html') ? ' active' : '');
   profileLink.innerHTML = `<span class="dock-icon">${sealIcon('user', { size: 17 })}</span><span class="dock-label">Profile</span>`;
@@ -288,6 +293,7 @@ function ensureProfileNavLink() {
   dock.appendChild(chatLink);
   dock.appendChild(shopLink);
   dock.appendChild(ideasLink);
+  dock.appendChild(offlineLink);
   dock.appendChild(profileLink);
   dock.dataset.hasProfileLink = '1';
 }
@@ -299,9 +305,7 @@ function ensureSettingsButton() {
   if ($('settings-btn')) return;
   const btn = document.createElement('button');
   btn.id = 'settings-btn';
-  btn.className = 'chip-btn settings-btn';
-  btn.title = 'Settings';
-  btn.setAttribute('aria-label', 'Settings');
+  btn.className = 'chip-btn';
   btn.innerHTML = sealIcon('settings', { size: 14 }) + ' Settings';
   btn.onclick = openSettings;
   const adminBtn = $('admin-btn');
@@ -1065,6 +1069,7 @@ const CLOAK_NAV = [
   { href: 'tools.html',       match: ['tools.html'],     icon: 'wrench',       label: 'Tools'   },
   { href: 'chat.html',        match: ['chat.html'],      icon: 'message-square', label: 'Chat'  },
   { href: 'shop.html',        match: ['shop.html'],      icon: 'shopping-bag', label: 'Shop'    },
+  { href: 'storage.html',     match: ['storage.html', 'storage'], icon: 'download', label: 'Offline' },
   { href: 'suggestions.html', match: ['suggestions.html'], icon: 'sparkles',   label: 'Ideas'   },
   { href: 'profile.html',     match: ['profile.html'],   icon: 'user',         label: 'Profile' }
 ];
@@ -3719,27 +3724,3 @@ async function initSealPage() {
   subscribeCustomize();
   refreshPolls();
 }
-// Unread chat badge on the Chat nav link (the chat page draws its own badges).
-(function () {
-  if (location.pathname.endsWith('chat.html')) return;
-  let timer = null;
-  async function refresh() {
-    if (document.hidden) return;
-    let rooms;
-    try { rooms = (await API._req('/api/chat/unread')).rooms || {}; } catch { return; }
-    const n = Object.values(rooms).reduce((t, r) => t + r.count, 0);
-    document.querySelectorAll('nav a[href$="chat.html"], header a[href$="chat.html"]').forEach(a => {
-      let b = a.querySelector('.chat-unread-badge');
-      if (!n) { if (b) b.remove(); return; }
-      if (!b) { b = document.createElement('span'); b.className = 'chat-unread-badge'; a.style.position = 'relative'; a.appendChild(b); }
-      b.textContent = n > 99 ? '99+' : String(n);
-    });
-  }
-  document.addEventListener('seal:user-ready', e => {
-    clearInterval(timer);
-    if (!e.detail || !(e.detail.username || e.detail.user)) return;
-    refresh();
-    timer = setInterval(refresh, 30000);
-  });
-  document.addEventListener('visibilitychange', () => { if (timer) refresh(); });
-})();

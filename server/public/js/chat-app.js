@@ -77,6 +77,7 @@
     server: null,                                // the open server, with its member list once loaded
     serverId: null,                              // null = Home
     directInvites: [],                           // invites to servers, waiting for me
+    unread: {},                                  // roomId -> { count, mentions }
     onlineHome: [],                              // who's online (shown beside public rooms)
     pendingInvite: null,                         // invite code from ?invite= still to be shown
     lastChannel: {},                             // serverId -> channelId
@@ -621,6 +622,7 @@
       if (token !== S.openToken) return; // switched away while loading
       history.forEach(renderMessage);
       scrollToBottom();
+      markRead();
     } catch {
       if (token !== S.openToken) return;
       return recoverFromMissingRoom(roomId);
@@ -647,6 +649,7 @@
       setTypingUser(msg.username, false);
       const wasAtBottom = isNearBottom() || same(msg.username, me());
       renderMessage(msg);
+      markRead();
       if (wasAtBottom) scrollToBottom(); else $('scroll-bottom-btn').classList.remove('hidden');
     });
     es.addEventListener('delete', e => removeMessage(JSON.parse(e.data).id));
@@ -677,10 +680,44 @@
 
   /* ───────────────────────────── sidebar: home ───────────────────────────── */
 
-  function sideItem({ icon: glyph, label, active, onClick, actions, labelClass }) {
+  /* ───────────────────────────── unread ───────────────────────────── */
+
+  let readTimer = null;
+  // Looking at a room reads it. Hidden tabs don't count as looking.
+  function markRead() {
+    if (!signedIn() || document.hidden) return;
+    const room = S.room;
+    delete S.unread[room];
+    renderUnread();
+    clearTimeout(readTimer);
+    readTimer = setTimeout(() => API._req('/api/chat/read', { method: 'POST', body: JSON.stringify({ room }) }).catch(() => {}), 500);
+  }
+  async function loadUnread() {
+    if (!signedIn()) { S.unread = {}; renderUnread(); return; }
+    let out;
+    try { out = await API._req('/api/chat/unread'); } catch { return; }
+    S.unread = out.rooms || {};
+    if (!document.hidden && S.unread[S.room]) markRead(); else renderUnread();
+  }
+  const countText = n => (n > 99 ? '99+' : String(n));
+  function renderUnread() {
+    renderRoomList(); renderFriends(); renderServerPane(); renderRail(); renderRailBadge();
+    const elsewhere = Object.entries(S.unread).some(([id]) => id !== S.room);
+    $('nav-toggle').classList.toggle('has-unread', elsewhere);
+  }
+  function addBadge(el, n, cls) {
+    if (n) el.append(h('span', { class: cls, text: countText(n) }));
+  }
+
+  function sideItem({ icon: glyph, label, active, onClick, actions, labelClass, roomId }) {
     const row = h('div', { class: 'dc-item' + (active ? ' active' : ''), role: 'button', tabindex: '0' },
       h('span', { class: 'dc-item-icon', text: glyph }),
       h('span', { class: 'dc-item-label' + (labelClass ? ' ' + labelClass : ''), text: label }));
+    const u = S.unread[roomId];
+    if (u) {
+      row.classList.add('unread');
+      addBadge(row, u.count, 'dc-count' + (u.mentions ? ' mention' : ''));
+    }
     (actions || []).forEach(a => {
       row.append(h('button', { type: 'button', class: 'dc-item-x', title: a.title, 'aria-label': a.title, onclick: e => { e.stopPropagation(); a.fn(); } }, icon(a.icon, 14)));
     });
@@ -695,7 +732,7 @@
     S.rooms.forEach(room => {
       const canDeleteRoom = room.id !== 'general' && signedIn() && (CURRENT_USER.isAdmin || (room.createdBy && same(room.createdBy, me())));
       list.append(sideItem({
-        icon: '#', label: room.name, active: room.id === S.room, onClick: () => openRoom(room.id),
+        icon: '#', label: room.name, roomId: room.id, active: room.id === S.room, onClick: () => openRoom(room.id),
         actions: canDeleteRoom ? [{ icon: 'x', title: 'Delete room', fn: () => deleteRoom(room) }] : null
       }));
     });
@@ -725,7 +762,7 @@
     }
     S.friends.friends.forEach(f => {
       list.append(sideItem({
-        icon: '@', label: f.username, labelClass: sealTierClassFor(f), active: f.dmRoomId === S.room, onClick: () => openRoom(f.dmRoomId),
+        icon: '@', label: f.username, roomId: f.dmRoomId, labelClass: sealTierClassFor(f), active: f.dmRoomId === S.room, onClick: () => openRoom(f.dmRoomId),
         actions: [{ icon: 'x', title: 'Remove friend', fn: () => removeFriend(f) }]
       }));
     });
@@ -768,7 +805,9 @@
     renderDirectInvites(); renderRailBadge();
   }
   function renderRailBadge() {
-    const n = S.directInvites.length + S.friends.incoming.length;
+    const homeRooms = new Set(S.rooms.map(r => r.id));
+    const waiting = Object.entries(S.unread).reduce((t, [id, u]) => t + (isDm(id) || homeRooms.has(id) ? u.mentions : 0), 0);
+    const n = S.directInvites.length + S.friends.incoming.length + waiting;
     const b = $('rail-home-badge');
     b.textContent = n > 99 ? '99+' : String(n);
     b.classList.toggle('hidden', !n);
@@ -827,6 +866,8 @@
     S.servers.forEach(s => {
       const btn = h('button', { type: 'button', class: 'dc-rail-btn has-color' + (s.id === S.serverId ? ' active' : ''), title: s.name, 'aria-label': s.name, text: initials(s.name), style: `--srv-color:${s.color}` });
       btn.addEventListener('click', () => selectServer(s.id));
+      const n = s.channels.reduce((t, c) => t + ((S.unread[c.id] || {}).count || 0), 0);
+      addBadge(btn, n, 'dc-badge');
       list.append(btn);
     });
     $('rail-home').classList.toggle('active', !S.serverId);
@@ -857,7 +898,7 @@
     list.textContent = '';
     srv.channels.forEach(c => {
       list.append(sideItem({
-        icon: '#', label: c.name, active: c.id === S.room, onClick: () => openRoom(c.id),
+        icon: '#', label: c.name, roomId: c.id, active: c.id === S.room, onClick: () => openRoom(c.id),
         actions: srv.isOwner ? [
           { icon: 'pencil', title: 'Rename channel', fn: () => channelModal(srv, c) },
           srv.channels.length > 1 ? { icon: 'trash-2', title: 'Delete channel', fn: () => deleteChannel(srv, c) } : null
@@ -1500,7 +1541,7 @@
     await initGifPicker(on);
     if (!(on && e.detail.canPostImages)) clearPendingImage();
     await Promise.all([loadFriends(), loadServers(), loadDirectInvites()]);
-    renderUserbar(); updateChatHeader();
+    renderUserbar(); updateChatHeader(); await loadUnread(); markRead();
     // Signed out (or switched accounts) while in a DM or a server: that conversation isn't theirs anymore.
     if (!on && (isDm(S.room) || currentServer())) { S.servers = []; S.serverId = null; S.server = null; renderRail(); openRoom('general'); }
     else if (on && S.pendingInvite) showPendingInvite();
@@ -1519,7 +1560,11 @@
     if (typeof SiteEvents !== 'undefined') {
       SiteEvents.on('server-update', e => onServerUpdate(e.data));
       SiteEvents.on('server-invite', e => onServerInvite(e.data));
+      SiteEvents.on('chat-notify', () => loadUnread()); // DMs and @mentions show at once
     }
+    loadUnread();
+    setInterval(() => { if (!document.hidden) loadUnread(); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { markRead(); loadUnread(); } });
     // Friend requests, new rooms and presence come from other people, so keep the sidebar fresh without a reload.
     setInterval(() => {
       loadRooms(); loadFriends(); loadOnlineHome();

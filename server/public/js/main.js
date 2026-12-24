@@ -271,6 +271,11 @@ function ensureProfileNavLink() {
   shopLink.className = 'dock-item' + (location.pathname.endsWith('shop.html') ? ' active' : '');
   shopLink.innerHTML = `<span class="dock-icon">${sealIcon('shopping-bag', { size: 17 })}</span><span class="dock-label">Shop</span>`;
 
+  const offlineLink = document.createElement('a');
+  offlineLink.href = 'storage.html';
+  offlineLink.className = 'dock-item' + (/\/storage(\.html)?$/.test(location.pathname) ? ' active' : '');
+  offlineLink.innerHTML = `<span class="dock-icon">${sealIcon('download', { size: 17 })}</span><span class="dock-label">Offline</span>`;
+
   const profileLink = document.createElement('a');
   profileLink.className = 'dock-item' + (location.pathname.endsWith('profile.html') ? ' active' : '');
   profileLink.innerHTML = `<span class="dock-icon">${sealIcon('user', { size: 17 })}</span><span class="dock-label">Profile</span>`;
@@ -288,6 +293,7 @@ function ensureProfileNavLink() {
   dock.appendChild(chatLink);
   dock.appendChild(shopLink);
   dock.appendChild(ideasLink);
+  dock.appendChild(offlineLink);
   dock.appendChild(profileLink);
   dock.dataset.hasProfileLink = '1';
 }
@@ -1063,6 +1069,7 @@ const CLOAK_NAV = [
   { href: 'tools.html',       match: ['tools.html'],     icon: 'wrench',       label: 'Tools'   },
   { href: 'chat.html',        match: ['chat.html'],      icon: 'message-square', label: 'Chat'  },
   { href: 'shop.html',        match: ['shop.html'],      icon: 'shopping-bag', label: 'Shop'    },
+  { href: 'storage.html',     match: ['storage.html', 'storage'], icon: 'download', label: 'Offline' },
   { href: 'suggestions.html', match: ['suggestions.html'], icon: 'sparkles',   label: 'Ideas'   },
   { href: 'profile.html',     match: ['profile.html'],   icon: 'user',         label: 'Profile' }
 ];
