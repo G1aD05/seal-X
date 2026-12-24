@@ -1,0 +1,319 @@
+3dash: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity/3dash/StreamingAssets
+99-nights-in-the-forest: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity/99_nights_in_the_forest/StreamingAssets
+HowToFish: could not list NotRexed/HowToFishPort@main
+a-plumber-for-all-seasons: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+alien-vs-predator: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+aliens-eradication: address is built while running (https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+aliens-eradication: address is built while running (https://raw.githubusercontent.com/${GITHUB_REPO}/refs/heads/${GITHUB_BRANCH}/${encodedPath})
+aliens-eradication: address is built while running (https://fastly.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+aliens-eradication: address is built while running (https://gcore.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+aliens-eradication: address is built while running (https://testingcf.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+aliens-eradication: address is built while running (https://raw.githack.com/${GITHUB_REPO}/${GITHUB_BRANCH}/${encodedPath})
+aliens-eradication: address is built while running (https://cdn.statically.io/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+aliens-eradication: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom/
+b3313: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+balatro: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+bitlife: nothing found for https://cdn.jsdelivr.net/gh/bit-73-life/25@main/Build/TemplateData/progressEmpty.Light.png
+bitlife: nothing found for https://cdn.jsdelivr.net/gh/bit-73-life/25@main/Build/TemplateData/progressFull.Light.png
+bitlife: nothing found for https://cdn.jsdelivr.net/gh/bit-73-life/25@main/Build/TemplateData/webgl-logo.png
+brotato: could not list gzuidhof/coi-serviceworker@latest
+brotato: address is built while running (https://cdn.jsdelivr.net/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
+brotato: address is built while running (https://fastly.jsdelivr.net/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
+brotato: address is built while running (https://gcore.jsdelivr.net/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
+brotato: address is built while running (https://testingcf.jsdelivr.net/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
+brotato: address is built while running (https://raw.githubusercontent.com/${REPOSITORY}/main/${DIRECTORY}/${path})
+brotato: address is built while running (https://raw.githack.com/${REPOSITORY}/main/${DIRECTORY}/${path})
+brotato: address is built while running (https://cdn.statically.io/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
+burgertime: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+captain-toad-world: address is built while running (https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+captain-toad-world: address is built while running (https://fastly.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+captain-toad-world: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+captain-toad-world: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+captain-toad-world: address is built while running (https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${folder}/)
+captain-toad-world: address is built while running (https://raw.githack.com/${owner}/${repo}/${branch}/${folder}/)
+captain-toad-world: address is built while running (https://cdn.statically.io/gh/${owner}/${repo}/${branch}/${folder}/)
+castlevania: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+castlevania-2: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+castlevania-3: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+castlevania-64: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+castlevania-aria-of-sorrow: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+castlevania-circle-of-the-moon: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+castlevania-harmony-of-dissonance: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+castlevania-order-of-ecclesia: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+castlevania-portrait-of-ruin: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+catrl: address is built while running (https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+catrl: address is built while running (https://fastly.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+catrl: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+catrl: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+catrl: address is built while running (https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${folder}/)
+catrl: address is built while running (https://raw.githack.com/${owner}/${repo}/${branch}/${folder}/)
+catrl: address is built while running (https://cdn.statically.io/gh/${owner}/${repo}/${branch}/${folder}/)
+celeste-marios-zap-dash: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+clocktower: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+deltarune: could not list arcade-v/gamemaker@latest
+deltarune_ch1: nothing found for https://cdn.jsdelivr.net/gh/genizy/web-port@
+deltarune_ch2: nothing found for https://cdn.jsdelivr.net/gh/genizy/web-port@
+deltarune_ch3: nothing found for https://cdn.jsdelivr.net/gh/genizy/web-port@
+deltatraveler: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity@main/deltatraveler/StreamingAssets
+doom: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom@ad89bdf/
+doom-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom@ad89bdf/
+doom-64: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+doom-lawn-of-the-dead: address is built while running (https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+doom-lawn-of-the-dead: address is built while running (https://raw.githubusercontent.com/${GITHUB_REPO}/refs/heads/${GITHUB_BRANCH}/${encodedPath})
+doom-lawn-of-the-dead: address is built while running (https://fastly.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+doom-lawn-of-the-dead: address is built while running (https://gcore.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+doom-lawn-of-the-dead: address is built while running (https://testingcf.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+doom-lawn-of-the-dead: address is built while running (https://raw.githack.com/${GITHUB_REPO}/${GITHUB_BRANCH}/${encodedPath})
+doom-lawn-of-the-dead: address is built while running (https://cdn.statically.io/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+doom-lawn-of-the-dead: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom/
+doom-rpg: address is built while running (https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+doom-rpg: address is built while running (https://raw.githubusercontent.com/${GITHUB_REPO}/refs/heads/${GITHUB_BRANCH}/${encodedPath})
+doom-rpg: address is built while running (https://fastly.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+doom-rpg: address is built while running (https://gcore.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+doom-rpg: address is built while running (https://testingcf.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+doom-rpg: address is built while running (https://raw.githack.com/${GITHUB_REPO}/${GITHUB_BRANCH}/${encodedPath})
+doom-rpg: address is built while running (https://cdn.statically.io/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+doom-rpg: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom/
+e-t: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+earthbound: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+earthbound-beginnings: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+ecco-the-dolphin: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+f-zero: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+fallout: nothing found for https://cdn.jsdelivr.net/gh/bubbls/dosbox/
+feed-and-grow-fish: address is built while running (https://cdn.jsdelivr.net/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
+feed-and-grow-fish: address is built while running (https://fastly.jsdelivr.net/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
+feed-and-grow-fish: address is built while running (https://gcore.jsdelivr.net/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
+feed-and-grow-fish: address is built while running (https://testingcf.jsdelivr.net/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
+feed-and-grow-fish: address is built while running (https://raw.githubusercontent.com/${REPOSITORY}/main/${DIRECTORY}/${path})
+feed-and-grow-fish: address is built while running (https://raw.githack.com/${REPOSITORY}/main/${DIRECTORY}/${path})
+feed-and-grow-fish: address is built while running (https://cdn.statically.io/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
+five-nights-at-freddys-shooter: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity/fnaf_shooter/StreamingAssets
+five-nights-at-frickbears: address is built while running (https://cdn.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+five-nights-at-frickbears: address is built while running (https://raw.githubusercontent.com/${owner}/${repo}/main/${folder}/)
+five-nights-at-frickbears: address is built while running (https://fastly.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+five-nights-at-frickbears: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+five-nights-at-frickbears: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+five-nights-at-frickbears-2: address is built while running (https://cdn.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+five-nights-at-frickbears-2: address is built while running (https://raw.githubusercontent.com/${owner}/${repo}/main/${folder}/)
+five-nights-at-frickbears-2: address is built while running (https://fastly.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+five-nights-at-frickbears-2: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+five-nights-at-frickbears-2: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+friday-night-funkin: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/fridayfunk/
+ghosts-and-goblins: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+ghouls-and-ghosts: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+granny: nothing found for https://cdn.jsdelivr.net/gh/testamalame/sef@main/sedk.js
+granny: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity/granny_1/background.png
+granny-3: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity/granny_3/Build/StreamingAssets
+iron-lung: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity/iron_lung/StreamingAssets
+kirby-64: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+kirby-and-the-amazing-mirror: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+kirby-squeak-squad: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+kirby-super-star-ultra: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+kirby-super-star-ultra: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+kirbys-dream-land: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+kirbys-dream-land-3: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+la-madriguera: nothing found for https://cdn.jsdelivr.net/gh/web-ports/la-madriguera@main/
+lego-star-wars: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+lego-star-wars: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+lsd-dream-emulator: could not list arcade-v/emulatorgjs@main
+lsd-dream-emulator: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+lsd-dream-emulator: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+mario-kart-64: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mario-kart-ds: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mario-kart-super-circuit: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mario-luigi-bowsers-inside-story: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+mario-luigi-bowsers-inside-story: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+mario-luigi-partners-in-time: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mario-luigi-superstar-saga: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mega-man: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mega-man-2: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mega-man-3: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mega-man-4: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mega-man-5: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mega-man-6: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mega-man-8: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+mega-man-8: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+mega-man-8: nothing found for https://raw.githack.com/arcade-v/emulatorjs2/main/ega_man_8/content.chd
+mega-man-x: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mega-man-x-2: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mega-man-x-3: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+mega-man-x-4: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+mega-man-x-4: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+mega-man-x-5: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+mega-man-x-5: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+mega-man-x-6: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+mega-man-x-6: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+melon-sandbox: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity2/melon_sandbox/StreamingAssets
+metal-sonic-hyperdrive: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+metroid-fusion: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+metroid-prime-hunters: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+metroid-zero-mission: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+minecraft-1-12: address is built while running (https://cdn.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+minecraft-1-12: address is built while running (https://raw.githubusercontent.com/${owner}/${repo}/main/${folder}/)
+minecraft-1-12: address is built while running (https://fastly.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+minecraft-1-12: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+minecraft-1-12: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+minecraft-1-8: address is built while running (https://cdn.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+minecraft-1-8: address is built while running (https://raw.githubusercontent.com/${owner}/${repo}/main/${folder}/)
+minecraft-1-8: address is built while running (https://fastly.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+minecraft-1-8: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+minecraft-1-8: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+minecraft-26-2: address is built while running (https://cdn.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+minecraft-26-2: address is built while running (https://raw.githubusercontent.com/${owner}/${repo}/main/${folder}/)
+minecraft-26-2: address is built while running (https://fastly.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+minecraft-26-2: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+minecraft-26-2: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
+miside: nothing found for https://cdn.jsdelivr.net/gh/shayderrr/newports@645484275e42889188ed6380e965441123d1e552/StreamingAssets
+monkey-mart: could not list genizy/monkey-mart-mobile@89836e4c54e87739ace84f6fe801b423185cc51d
+mortal-kombat-2: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs2/main/mortal_kombat_@/content.zip
+mother-3: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+myhouse: address is built while running (https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+myhouse: address is built while running (https://raw.githubusercontent.com/${GITHUB_REPO}/refs/heads/${GITHUB_BRANCH}/${encodedPath})
+myhouse: address is built while running (https://fastly.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+myhouse: address is built while running (https://gcore.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+myhouse: address is built while running (https://testingcf.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+myhouse: address is built while running (https://raw.githack.com/${GITHUB_REPO}/${GITHUB_BRANCH}/${encodedPath})
+myhouse: address is built while running (https://cdn.statically.io/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+myhouse: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom/
+myhouse-x-lawn-of-the-dead: address is built while running (https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+myhouse-x-lawn-of-the-dead: address is built while running (https://raw.githubusercontent.com/${GITHUB_REPO}/refs/heads/${GITHUB_BRANCH}/${encodedPath})
+myhouse-x-lawn-of-the-dead: address is built while running (https://fastly.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+myhouse-x-lawn-of-the-dead: address is built while running (https://gcore.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+myhouse-x-lawn-of-the-dead: address is built while running (https://testingcf.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+myhouse-x-lawn-of-the-dead: address is built while running (https://raw.githack.com/${GITHUB_REPO}/${GITHUB_BRANCH}/${encodedPath})
+myhouse-x-lawn-of-the-dead: address is built while running (https://cdn.statically.io/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+myhouse-x-lawn-of-the-dead: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom/
+new-super-mario-bros-ds: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+newer-super-mario-bros-ds: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+newer-super-mario-bros-ds: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+nova-craft: nothing found for https://cdn.jsdelivr.net/gh/genizy/google-class/nova-craft/assets/empty.svg
+nova-craft: address is built while running (https://cdn.jsdelivr.net/gh/genizy/google-class/nova-craft/assets/${p}.svg)
+one-night-as-freddy: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity/one_night_as_freddy/StreamingAssets
+papas-bakeria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-burgeria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-cheeseria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-cupcakeria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-donuteria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-freezeria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-hotdogeria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-pancakeria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-pastaria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-pizzeria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-scooperia: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-taco-mia: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+papas-wingeria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
+perfect-dark: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+plants-vs-zombies-ds: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+pokemon-black: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+pokemon-black: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+pokemon-black-2: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+pokemon-black-2: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+pokemon-diamond: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+pokemon-fire-red: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+pokemon-heart-gold: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+pokemon-heart-gold: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+pokemon-leaf-green: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+pokemon-pearl: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+pokemon-pearl: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+pokemon-platinum: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+pokemon-ruby: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+pokemon-sapphire: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+pokemon-soul-silver: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+pokemon-white: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+pokemon-white: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+pokemon-white-2: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+pokemon-white-2: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+rekkr: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom/
+rekkr: address is built while running (https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+rekkr: address is built while running (https://raw.githubusercontent.com/${GITHUB_REPO}/refs/heads/${GITHUB_BRANCH}/${encodedPath})
+rekkr: address is built while running (https://fastly.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+rekkr: address is built while running (https://gcore.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+rekkr: address is built while running (https://testingcf.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+rekkr: address is built while running (https://raw.githack.com/${GITHUB_REPO}/${GITHUB_BRANCH}/${encodedPath})
+rekkr: address is built while running (https://cdn.statically.io/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+resident-evil: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+resident-evil-3: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+snail-bob-7: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/your_game_here/your_swf_here.swf
+sonic-1: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/emulatorjs2@main/sonic_1/sonic_1.md
+sonic-1: nothing found for https://fastly.jsdelivr.net/gh/arcade-v/emulatorjs2@main/sonic_1/sonic_1.md
+sonic-1: nothing found for https://testingcf.jsdelivr.net/gh/arcade-v/emulatorjs2@main/sonic_1/sonic_1.md
+sonic-1: nothing found for https://gcore.jsdelivr.net/gh/arcade-v/emulatorjs2@main/sonic_1/sonic_1.md
+sonic-1: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs2/main/sonic_1/sonic_1.md
+sonic-1: nothing found for https://raw.githack.com/arcade-v/emulatorjs2/main/sonic_1/sonic_1.md
+sonic-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/emulatorjs2@main/sonic_2/sonic_2.md
+sonic-2: nothing found for https://fastly.jsdelivr.net/gh/arcade-v/emulatorjs2@main/sonic_2/sonic_2.md
+sonic-2: nothing found for https://testingcf.jsdelivr.net/gh/arcade-v/emulatorjs2@main/sonic_2/sonic_2.md
+sonic-2: nothing found for https://gcore.jsdelivr.net/gh/arcade-v/emulatorjs2@main/sonic_2/sonic_2.md
+sonic-2: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs2/main/sonic_2/sonic_2.md
+sonic-2: nothing found for https://raw.githack.com/arcade-v/emulatorjs2/main/sonic_2/sonic_2.md
+sonic-3: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+sonic-cd: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+sonic-cd: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+sonic-exe: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-2048-2732.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-2732-2048.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-1668-2388.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-2388-1668.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-1668-2224.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-2224-1668.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-1536-2048.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-2048-1536.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-1242-2688.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-2688-1242.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-1125-2436.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-2436-1125.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-828-1792.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-1792-828.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-1242-2208.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-2208-1242.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-750-1334.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-1334-750.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-640-1136.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript2/sonic_robo_blast_2/assets/apple-splash-1136-640.jpg
+sonic-robo-blast-2: nothing found for https://cdn.jsdelivr.net/gh/UGBONTOP/ugs-sbr2v2.2.4@main
+strange-aeons: address is built while running (https://cdn.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+strange-aeons: address is built while running (https://raw.githubusercontent.com/${GITHUB_REPO}/refs/heads/${GITHUB_BRANCH}/${encodedPath})
+strange-aeons: address is built while running (https://fastly.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+strange-aeons: address is built while running (https://gcore.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+strange-aeons: address is built while running (https://testingcf.jsdelivr.net/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+strange-aeons: address is built while running (https://raw.githack.com/${GITHUB_REPO}/${GITHUB_BRANCH}/${encodedPath})
+strange-aeons: address is built while running (https://cdn.statically.io/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
+strange-aeons: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom/
+super-castlevania: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+super-mario-64: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+super-mario-64-liminal-dream: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+super-mario-all-stars: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+super-mario-kart: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+super-mario-maker: address is built while running (https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+super-mario-maker: address is built while running (https://fastly.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+super-mario-maker: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+super-mario-maker: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+super-mario-maker: address is built while running (https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${folder}/)
+super-mario-maker: address is built while running (https://raw.githack.com/${owner}/${repo}/${branch}/${folder}/)
+super-mario-maker: address is built while running (https://cdn.statically.io/gh/${owner}/${repo}/${branch}/${folder}/)
+super-mario-world: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+super-metroid: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+tetris: address is built while running (https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+tetris: address is built while running (https://fastly.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+tetris: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+tetris: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}@${branch}/${folder}/)
+tetris: address is built while running (https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${folder}/)
+tetris: address is built while running (https://raw.githack.com/${owner}/${repo}/${branch}/${folder}/)
+tetris: address is built while running (https://cdn.statically.io/gh/${owner}/${repo}/${branch}/${folder}/)
+the-henry-stickmin-collection: nothing found for https://raw.githubusercontent.com/arcade-v/flash/main/flash/henry_stickmen_collection/
+the-legend-of-zelda: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+the-legend-of-zelda-2: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+the-legend-of-zelda-3: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+the-legend-of-zelda-majoras-mask: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+the-legend-of-zelda-ocarina-of-time: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+the-man-from-the-window: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity/the_man_in_the_window/StreamingAssets
+the-worlds-hardest-game-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/world
+the-worlds-hardest-game-3: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/world
+ultrakill: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity@main/ultrakill/StreamingAssets
+vib-ribbon: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
+vib-ribbon: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
+warioware: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+warioware-d-i-y: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+wheely-6: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash@main/ruffle/ruffle.js@0.2.0-nightly.2025.09.28
+yume-nikki: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/javascript/yume-nikki/
+zombies-ate-my-neighbors: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip

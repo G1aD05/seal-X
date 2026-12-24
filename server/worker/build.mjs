@@ -8,6 +8,7 @@
 // Run from the worker/ folder (which sits next to server.js):  node build.mjs
 // Override locations with env vars:  PUBLIC_DIR=... STATIC_DIR=... SPLIT_MANIFEST=... node build.mjs
 
+import { listExternal } from "./external.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -139,7 +140,7 @@ console.log(`Done: ${files} files in dist (largest: ${biggest.file}, ${(biggest.
 // ---- offline file list -------------------------------------------------------
 // storage.html reads this to know what to download and how big it is.
 const offline = {};
-const NOT_OFFLINE = /^\/(uploads|scramjet|uv|libcurl[^/]*|baremux|baremod|epoxy|controller)\/|^\/(gust|proxy|screenlink)\.html$|^\/js\/screenlink-ui\.js$|\/\.|\/_(headers|redirects)$|^\/offline-manifest\.json$/;
+const NOT_OFFLINE = /^\/(uploads|scramjet|uv|libcurl[^/]*|baremux|baremod|epoxy|controller)\/|^\/(gust|proxy|screenlink)\.html$|^\/js\/screenlink-ui\.js$|\/\.|\/_(headers|redirects)$|^\/offline-(manifest|external)\.json$/;
 const parts = new Set();
 for (const [key, entry] of Object.entries(splitManifest)) {
   const full = "/" + key.split("/").filter(Boolean).join("/");
@@ -152,6 +153,10 @@ for (const [r, s] of Object.entries(sizes)) if (!parts.has(r)) offline[r] = s;
 for (const r of Object.keys(offline)) if (NOT_OFFLINE.test(r) || /^\/[^/]+\.zip$/.test(r)) delete offline[r];
 fs.writeFileSync(path.join(dist, "offline-manifest.json"), JSON.stringify(offline));
 console.log(`  + offline file list: ${Object.keys(offline).length} files`);
+const external = await listExternal(dist);
+fs.writeFileSync(path.join(dist, "offline-external.json"), JSON.stringify(external.out));
+fs.writeFileSync(path.join(here, "offline-problems.txt"), external.problems.join("\n"));
+console.log(`  + CDN files for offline use: ${Object.keys(external.out.files).length} across ${Object.keys(external.out.games).length} games (${external.problems.length} problems, see worker/offline-problems.txt)`);
 
 if (files > 20000) console.warn("  ! Over 20,000 files: Workers Free will reject this. Workers Paid allows 100,000 (Wrangler >= 4.34).");
 if (biggest.size > 25 * 1048576) console.warn("  ! A file is over 25 MiB, which Cloudflare rejects. Run deploy/split-static.mjs split (or move it to R2/Supabase / shrink it).");

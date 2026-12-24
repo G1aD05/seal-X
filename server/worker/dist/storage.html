@@ -214,11 +214,27 @@
       .st-key{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0 18px;font-size:13px;color:var(--text-2)}
       .st-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
       .st-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+      .st-row .btn-ghost{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:auto;margin:0;white-space:nowrap}
       .st-row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .st-row span{color:var(--text-3);font-size:13px}
       .st-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
       .st-actions button{width:auto;margin:0}
       #st-find{width:100%;box-sizing:border-box;padding:10px 14px}
+      /* the Download button turns into this: it starts at the button's size, then stretches into a bar */
+      .st-progress{position:relative;flex:none;box-sizing:border-box;overflow:hidden;display:grid;place-items:center;border:2px dashed var(--border-2);border-radius:var(--wob-sm,10px);background:transparent;
+        transition:width .45s cubic-bezier(.34,1.3,.5,1),height .45s cubic-bezier(.34,1.3,.5,1),border-color .3s}
+      .st-progress.open{width:min(240px,42vw)!important;height:28px!important}
+      .st-progress .st-fill{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#c58bea,#f49bc8);opacity:.42;transition:transform .25s linear,background .3s,opacity .3s}
+      .st-progress .st-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,#fff6 50%,transparent 65%);background-size:250% 100%;animation:st-shine 1.3s linear infinite}
+      .st-row .st-progress span{position:relative;color:var(--text);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;animation:st-in .3s .15s both}
+      .st-progress .st-old{position:absolute;animation:st-out .2s both}
+      .st-progress.done{border-color:var(--success,#9be7b8)}
+      .st-progress.done .st-fill{background:var(--success,#9be7b8);opacity:.35}
+      .st-progress.done .st-fill::after{display:none}
+      @keyframes st-shine{from{background-position:120% 0}to{background-position:-60% 0}}
+      @keyframes st-in{from{opacity:0;transform:translateY(5px)}}
+      @keyframes st-out{to{opacity:0;transform:translateY(-8px)}}
+      @media (prefers-reduced-motion:reduce){.st-progress,.st-progress .st-fill{transition:none}.st-progress *,.st-progress .st-fill::after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important}}
     </style>
     <div class="st-bar" id="st-bar" role="img"></div>
     <div class="st-key" id="st-key"></div>
@@ -266,13 +282,26 @@
     const load = () => { try { return JSON.parse(localStorage.getItem(INDEX)) || { core: null, items: {} }; } catch { return { core: null, items: {} }; } };
     const save = i => localStorage.setItem(INDEX, JSON.stringify(i));
     const say = t => { $('st-msg').textContent = t; };
-    let files = null, library = { games: [], tools: [] }, busy = false;
+    let files = null, external = { files: {}, games: {} }, library = { games: [], tools: [] }, busy = false, live = null, saved = null;   // live: the row that is downloading; saved: the bar about to split
 
     await initSealPage();
     if (!('serviceWorker' in navigator) || !window.caches) return say('This browser can’t save the site for offline use (it needs https).');
     try { await navigator.serviceWorker.register('/sw.js', { scope: '/' }); await navigator.serviceWorker.ready; }
     catch (e) { return say('Could not start the offline worker: ' + e.message); }
     try { const r = await fetch('/offline-manifest.json', { cache: 'no-store' }); if (r.ok) files = await r.json(); } catch {}
+    try { const r = await fetch('/offline-external.json', { cache: 'no-store' }); if (r.ok) external = await r.json(); } catch {}
+    if (files) for (const [k, v] of Object.entries(external.files)) files[k] = v[0];
+    // a CDN file is fetched from jsDelivr, or from GitHub if that fails
+    async function get(f) {
+      if (!f.startsWith('/__cdn/')) return fetch(key(f), { cache: 'no-store' });
+      const [owner, repo, ...rest] = f.slice('/__cdn/gh/'.length).split('/');
+      const ref = external.files[f][1], path = key(rest.join('/'));
+      try {
+        const r = await fetch('https://cdn.jsdelivr.net/gh/' + owner + '/' + repo + (ref === 'HEAD' ? '' : '@' + ref) + '/' + path);
+        if (r.ok) return r;
+      } catch {}
+      return fetch('https://raw.githubusercontent.com/' + owner + '/' + repo + '/' + ref + '/' + path);
+    }
     for (const c of ['games', 'tools']) { try { library[c] = await API.list(c); } catch {} }
 
     // which files make up a library entry: its whole folder, or the single page
@@ -289,26 +318,84 @@
         if (!/^\/(1|tools)\/./.test(prefix)) return null;
       }
       const list = Object.keys(files).filter(f => f.startsWith(prefix));
-      return list.length ? list : null;
+      return list.length ? list.concat(external.games[prefix] || []) : null;
     }
     const total = list => list.reduce((n, f) => n + files[f], 0);
 
-    async function download(cacheName, list, label) {
+    // swaps a button for a bar of the same size, which then stretches out
+    function morph(button) {
+      const bar = document.createElement('div'); bar.className = 'st-progress';
+      bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
+      bar.style.width = button.offsetWidth + 'px'; bar.style.height = button.offsetHeight + 'px';
+      const fill = document.createElement('i'); fill.className = 'st-fill';
+      const old = document.createElement('span'); old.className = 'st-old'; old.textContent = button.textContent; old.onanimationend = () => old.remove();
+      const text = document.createElement('span');
+      bar.append(fill, old, text);
+      button.replaceWith(bar);
+      void bar.offsetWidth; bar.classList.add('open');   // lay out at button size first, so it animates
+      const set = (ratio) => {
+        const pct = Math.min(100, Math.floor(ratio * 100));
+        fill.style.transform = 'scaleX(' + Math.min(1, ratio) + ')';
+        text.textContent = pct + '%'; bar.setAttribute('aria-valuenow', pct);
+      };
+      const done = async () => {
+        set(1); bar.classList.add('done'); text.textContent = '✓ Saved';
+        await new Promise(r => setTimeout(r, 800));
+        await text.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }).finished;
+      };
+      set(0);
+      return { el: bar, set, done };
+    }
+
+    // the finished bar splits down the middle into the row's two new buttons
+    function split(row, from) {
+      const parts = [...row.querySelectorAll('.btn-ghost')];
+      if (parts.length !== 2 || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      const green = getComputedStyle(row).getPropertyValue('--success').trim() || '#9be7b8';
+      const corners = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
+      // measure both before animating either, since one changes where the other sits
+      const ends = parts.map(b => {
+        const c = getComputedStyle(b);
+        return { width: b.offsetWidth + 'px', height: b.offsetHeight + 'px', color: c.color, backgroundColor: c.backgroundColor,
+          ...Object.fromEntries(['borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', ...corners].map(k => [k, c[k]])) };
+      });
+      parts.forEach((b, i) => {
+        const end = { ...ends[i], marginLeft: '0px' };
+        const start = { ...end, width: from.width / 2 + 'px', height: from.height + 'px', marginLeft: i ? -gap + 'px' : '0px',
+          color: 'transparent', backgroundColor: 'color-mix(in srgb, ' + green + ' 35%, transparent)',
+          borderTopColor: green, borderRightColor: green, borderBottomColor: green, borderLeftColor: green };
+        // the two halves start as one shape: no seam and no corners where they meet
+        start[i ? 'borderLeftColor' : 'borderRightColor'] = 'transparent';
+        for (const k of i ? [corners[0], corners[3]] : [corners[1], corners[2]]) start[k] = '0px';
+        b.animate([start, end], { duration: 550, easing: 'cubic-bezier(.34,1.3,.5,1)' });
+      });
+    }
+
+    async function download(cacheName, list, label, onProgress) {
       const need = total(list), est = await navigator.storage?.estimate?.();
       if (est && need > est.quota - est.usage) throw new Error('Not enough space: this needs ' + size(need) + '.');
       const cache = await caches.open(cacheName), queue = [...list], added = [];
       let done = 0, failed = null;
+      const report = () => { say('Downloading ' + label + ': ' + size(Math.min(done, need)) + ' of ' + size(need)); onProgress?.(need ? done / need : 1); };
       const worker = async () => {
         while (queue.length && !failed) {
           const f = queue.shift();
           try {
-            const r = await fetch(key(f), { cache: 'no-store' });
-            if (r.status !== 200) throw new Error(f + ' answered ' + r.status);
             const had = await cache.match(key(f));
-            await cache.put(key(f), new Response(r.body, { headers: r.headers }));   // drops any "redirected" mark
+            // games share emulator files, so don't fetch a saved CDN file twice
+            if (had && f.startsWith('/__cdn/')) { done += files[f]; report(); continue; }
+            const r = await get(f);
+            if (r.status !== 200) throw new Error(f + ' answered ' + r.status);
+            // count bytes as they arrive, so big files move the bar too
+            let got = 0;
+            const count = new TransformStream({ transform(chunk, out) {
+              const step = Math.min(chunk.byteLength, files[f] - got);
+              got += step; done += step; report(); out.enqueue(chunk);
+            } });
+            await cache.put(key(f), new Response(r.body.pipeThrough(count), { headers: r.headers }));   // drops any "redirected" mark
             if (!had) added.push(f);
-            done += files[f];
-            say('Downloading ' + label + ': ' + size(done) + ' of ' + size(need));
+            done += files[f] - got; report();
           } catch (e) { failed = e; }
         }
       };
@@ -336,21 +423,32 @@
 
     function row(type, item) {
       const id = type + ':' + item.id, have = load().items[id], list = filesFor(item);
-      const el = document.createElement('div'); el.className = 'st-row';
+      const el = document.createElement('div'); el.className = 'st-row'; el.dataset.id = id;
       const name = document.createElement('b'); name.textContent = item.name;
       const info = document.createElement('span');
       info.textContent = have ? size(have.bytes) + ' · saved' : list ? size(total(list)) : files ? 'Can’t be downloaded' : 'Connect to download';
       el.append(name, info);
-      const button = (text, fn) => { const b = document.createElement('button'); b.className = 'btn-ghost'; b.textContent = text; b.onclick = () => run(fn); el.append(b); };
-      const get = async () => {
-        await download(ITEMS, list, item.name);
-        const index = load(); index.items[id] = { type, bytes: total(list), paths: list }; save(index);
+      const button = (text, fn) => { const b = document.createElement('button'); b.className = 'btn-ghost'; b.textContent = text; b.onclick = () => fn(b); el.append(b); };
+      // redrawing (e.g. while searching) must keep the running bar, not offer the buttons again
+      if (live?.id === id) { el.append(live.el); return el; }
+      const get = (b) => {
+        if (busy) return say('Wait for the current download to finish.');
+        const mine = live = { id, ...morph(b) };
+        for (const other of [...el.querySelectorAll('a, button')]) other.remove();
+        run(async () => {
+          try {
+            await download(ITEMS, list, item.name, mine.set);
+            const index = load(); index.items[id] = { type, bytes: total(list), paths: list }; save(index);
+            await mine.done();
+            saved = { id, width: mine.el.offsetWidth, height: mine.el.offsetHeight };
+          } finally { live = null; }
+        });
       };
       if (have) {
         const a = document.createElement('a'); a.className = 'btn-ghost'; a.textContent = 'Play';
         a.href = 'play.html?c=' + type + '&g=' + encodeURIComponent(item.id); el.append(a);
         if (list && total(list) !== have.bytes) button('Update', get);
-        button('Remove', () => removeItem(id));
+        button('Remove', () => run(() => removeItem(id)));
       } else if (list) button('Download', get);
       return el;
     }
@@ -360,6 +458,11 @@
       for (const type of ['games', 'tools']) {
         const rows = library[type].filter(i => i.name.toLowerCase().includes(q)).map(i => row(type, i));
         $('st-' + type).replaceChildren(...(rows.length ? rows : [document.createTextNode('Nothing to show.')]));
+      }
+      if (saved) {
+        const done = [...document.querySelectorAll('.st-row')].find(r => r.dataset.id === saved.id);
+        if (done) split(done, saved);
+        saved = null;
       }
       $('st-core').textContent = index.core ? 'Update core site' : 'Download core site';
       const est = (await navigator.storage?.estimate?.()) || { usage: 0, quota: 0 };
@@ -383,7 +486,7 @@
 
     $('st-core').onclick = () => run(async () => {
       if (!files) throw new Error('No file list found. Build the site with worker/build.mjs.');
-      const list = Object.keys(files).filter(f => !/^\/(1|tools)\//.test(f));
+      const list = Object.keys(files).filter(f => !/^\/(1|tools|__cdn)\//.test(f));
       await download(CORE, list, 'core site');
       const api = await caches.open(APIS);
       for (const p of ['/api/session', '/api/games', '/api/tools', '/api/favorites']) {
