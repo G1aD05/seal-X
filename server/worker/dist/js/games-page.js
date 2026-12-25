@@ -252,9 +252,42 @@ function filterItems() {
   renderFavorites();
 }
 
-async function loadItems() {
-  ITEMS = await API.list(COLLECTION);
+// ── OFFLINE: the Games page lists only what storage.html has saved ──
+let LIBRARY = []; // everything the server (or the saved copy of its answer) lists
+let OFFLINE = false;
+
+function downloadedOnly(list) {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('seal_offline_index')).items || {}; } catch {}
+  return list.filter(g => saved[COLLECTION + ':' + g.id]);
+}
+
+function showLibrary() {
+  const limit = OFFLINE && COLLECTION === 'games';
+  ITEMS = limit ? downloadedOnly(LIBRARY) : LIBRARY;
+  const none = $('no-results');
+  none.dataset.text = none.dataset.text || none.textContent;
+  none.textContent = limit && !ITEMS.length ? 'You’re offline and haven’t downloaded any games yet.' : none.dataset.text;
   filterItems();
+}
+
+// navigator.onLine stays true when there is Wi-Fi but the site can't be reached, so ask the
+// server too. The service worker never answers /api/trending from its saved copies.
+async function checkOffline() {
+  let offline = !navigator.onLine;
+  if (!offline) {
+    try { await fetch('/api/trending?limit=1', { cache: 'no-store' }); } catch { offline = true; }
+  }
+  if (offline !== OFFLINE) { OFFLINE = offline; showLibrary(); }
+}
+window.addEventListener('online', checkOffline);
+window.addEventListener('offline', checkOffline);
+
+async function loadItems() {
+  OFFLINE = !navigator.onLine;
+  LIBRARY = await API.list(COLLECTION);
+  showLibrary();
+  if (COLLECTION === 'games') checkOffline(); // not awaited, so online loading is no slower
 }
 
 // ── ADMIN: add-to-library form ───────────────────────────────────

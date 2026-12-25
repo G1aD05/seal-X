@@ -214,7 +214,7 @@
       .st-key{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0 18px;font-size:13px;color:var(--text-2)}
       .st-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
       .st-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
-      .st-row .btn-ghost{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:auto;margin:0;white-space:nowrap}
+      .st-row .btn-ghost{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:auto;margin:0;white-space:nowrap;height:34px;line-height:1}
       .st-row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .st-row span{color:var(--text-3);font-size:13px}
       .st-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
@@ -223,7 +223,7 @@
       /* the Download button turns into this: it starts at the button's size, then stretches into a bar */
       .st-progress{position:relative;flex:none;box-sizing:border-box;overflow:hidden;display:grid;place-items:center;border:2px dashed var(--border-2);border-radius:var(--wob-sm,10px);background:transparent;
         transition:width .45s cubic-bezier(.34,1.3,.5,1),height .45s cubic-bezier(.34,1.3,.5,1),border-color .3s}
-      .st-progress.open{width:min(240px,42vw)!important;height:28px!important}
+      .st-progress.open{width:min(240px,42vw)!important;height:34px!important}
       .st-progress .st-fill{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#c58bea,#f49bc8);opacity:.42;transition:transform .25s linear,background .3s,opacity .3s}
       .st-progress .st-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,#fff6 50%,transparent 65%);background-size:250% 100%;animation:st-shine 1.3s linear infinite}
       .st-row .st-progress span{position:relative;color:var(--text);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;animation:st-in .3s .15s both}
@@ -304,8 +304,17 @@
     }
     for (const c of ['games', 'tools']) { try { library[c] = await API.list(c); } catch {} }
 
-    // which files make up a library entry: its whole folder, or the single page
+    // thumbnails aren't part of the core site: each one is saved with its own game or tool
     function filesFor(item) {
+      const list = gameFiles(item);
+      if (!list) return list;
+      let thumb;
+      try { const u = new URL(item.thumb, location.origin + '/'); if (u.origin === location.origin) thumb = decodeURIComponent(u.pathname); } catch {}
+      return thumb?.startsWith('/gameIcons/') && files[thumb] && !list.includes(thumb) ? list.concat(thumb) : list;
+    }
+
+    // which files make up a library entry: its whole folder, or the single page
+    function gameFiles(item) {
       let u, p;
       try { u = new URL(item.url, location.origin + '/'); p = decodeURIComponent(u.pathname); } catch { return null; }
       if (u.origin !== location.origin || !files) return null;
@@ -340,39 +349,115 @@
       };
       const done = async () => {
         set(1); bar.classList.add('done'); text.textContent = '✓ Saved';
-        await new Promise(r => setTimeout(r, 800));
-        await text.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-in-out', fill: 'forwards' }).finished;
+        await new Promise(r => setTimeout(r, 650));
       };
       set(0);
       return { el: bar, set, done };
     }
 
-    // the finished bar splits down the middle into the row's two new buttons
-    function split(row, from) {
+    const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const EASE = 'cubic-bezier(.4,0,.2,1)';
+
+    // step 1: the finished bar eases into the exact space the two new buttons will take
+    async function settle(bar, fresh) {
+      const old = bar.closest('.st-row');
+      // lay the new row out for a moment (never painted) to measure it
+      old.after(fresh);
+      const parts = [...fresh.querySelectorAll('.btn-ghost')];
+      const gap = parseFloat(getComputedStyle(fresh).columnGap) || 0;
+      const width = parts.reduce((n, b) => n + b.getBoundingClientRect().width, gap * (parts.length - 1));
+      const height = parts[0].getBoundingClientRect().height;
+      const info = fresh.querySelector('span').textContent;
+      fresh.remove();
+      if (still()) return;
+      const was = old.querySelector('span');
+      was.textContent = info; was.animate([{ opacity: .3 }, { opacity: 1 }], 380);
+      const from = bar.getBoundingClientRect(), timing = { duration: 380, easing: EASE, fill: 'forwards' };
+      bar.querySelector('span:last-child').animate([{ opacity: 1 }, { opacity: 0 }], { ...timing, duration: 220 });
+      // fill:forwards outranks normal styles but not the .open !important size, so drop that class first
+      bar.style.width = from.width + 'px'; bar.style.height = from.height + 'px'; bar.style.transition = 'none';
+      bar.classList.remove('open');
+      await bar.animate([{ width: from.width + 'px', height: from.height + 'px' }, { width: width + 'px', height: height + 'px' }], timing).finished;
+    }
+
+    // step 2: that one green shape pinches apart into the two buttons
+    function split(row) {
       const parts = [...row.querySelectorAll('.btn-ghost')];
-      if (parts.length !== 2 || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+      if (parts.length !== 2 || still()) return;
       const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
       const green = getComputedStyle(row).getPropertyValue('--success').trim() || '#9be7b8';
-      const corners = ['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomRightRadius', 'borderBottomLeftRadius'];
-      // measure both before animating either, since one changes where the other sits
-      const ends = parts.map(b => {
-        const c = getComputedStyle(b);
-        return { width: b.offsetWidth + 'px', height: b.offsetHeight + 'px', color: c.color, backgroundColor: c.backgroundColor,
-          ...Object.fromEntries(['borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', ...corners].map(k => [k, c[k]])) };
+      const fill = 'color-mix(in srgb, ' + green + ' 35%, transparent)';
+      // measure both before animating either
+      const ends = parts.map(b => ({ width: b.getBoundingClientRect().width, css: getComputedStyle(b) }));
+      const frames = ends.map(({ width, css }, i) => {
+        const [inner, edge] = i ? [['TopLeft', 'BottomLeft'], 'Left'] : [['TopRight', 'BottomRight'], 'Right'];
+        const end = { width: width + 'px', marginLeft: '0px', backgroundColor: css.backgroundColor };
+        // each half is widened to meet in the middle, so together they cover exactly what the bar did
+        const start = { width: width + gap / 2 + 'px', marginLeft: i ? -gap + 'px' : '0px', backgroundColor: fill };
+        for (const side of ['Top', 'Right', 'Bottom', 'Left']) { end['border' + side + 'Color'] = css['border' + side + 'Color']; start['border' + side + 'Color'] = green; }
+        const flat = {}, round = {};
+        for (const c of inner) { flat['border' + c + 'Radius'] = '0px'; round['border' + c + 'Radius'] = css['border' + c + 'Radius']; }
+        flat['border' + edge + 'Color'] = 'transparent';
+        return { start, end, flat, round, color: css.color };
       });
-      parts.forEach((b, i) => {
-        const end = { ...ends[i], marginLeft: '0px' };
-        const start = { ...end, width: from.width / 2 + 'px', height: from.height + 'px', marginLeft: i ? -gap + 'px' : '0px',
-          color: 'transparent', backgroundColor: 'color-mix(in srgb, ' + green + ' 35%, transparent)',
-          borderTopColor: green, borderRightColor: green, borderBottomColor: green, borderLeftColor: green };
-        // the two halves start as one shape: no seam and no corners where they meet
-        start[i ? 'borderLeftColor' : 'borderRightColor'] = 'transparent';
-        for (const k of i ? [corners[0], corners[3]] : [corners[1], corners[2]]) start[k] = '0px';
-        const timing = { duration: 850, easing: 'cubic-bezier(.65,0,.35,1)' };
-        const { color: from_, ...shape } = start, { color, ...shapeEnd } = end;
-        b.animate([shape, shapeEnd], timing);
-        b.animate([{ color: 'transparent' }, { color: 'transparent', offset: .4 }, { color }], timing);
+      // pull: how far each half moves outward; after the snap it springs back past rest and settles
+      const total = 950, snap = .42, pull = 9;
+      const anims = parts.map((b, i) => {
+        const { start, end, round, color } = frames[i];
+        const at = (x, sx = 1, sy = 1) => 'translateX(' + (i ? x : -x) + 'px) scale(' + sx + ',' + sy + ')';
+        // until the snap the buttons are bare: strand() draws them and the strand as one shape
+        const bare = { backgroundColor: 'transparent', borderTopColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: 'transparent' };
+        const held = { ...start, ...round, ...bare };
+        const taut = { ...held, width: end.width, marginLeft: '0px', transform: at(pull, 1.05, .95) };
+        const freed = { ...taut, ...start, width: end.width, marginLeft: '0px' };
+        const loose = { ...end, ...round };
+        const move = b.animate([
+          { ...held, transform: at(0) },
+          { ...held, transform: at(0), offset: .1, easing: 'cubic-bezier(.45,0,.7,.6)' },          // strains
+          { ...taut, offset: snap },
+          { ...freed, offset: snap, easing: 'cubic-bezier(.2,.7,.4,1)' },                          // snaps
+          { ...loose, transform: at(-4, .92, 1.09), offset: .58, easing: 'ease-in-out' },           // recoils
+          { ...loose, transform: at(3, 1.05, .95), offset: .72, easing: 'ease-in-out' },
+          { ...loose, transform: at(-1.5, .98, 1.02), offset: .85, easing: 'ease-in-out' },
+          { ...loose, transform: at(0) },
+        ], total);
+        b.animate([{ color: 'transparent' }, { color }], { duration: 260, delay: total * snap, easing: 'ease-out', fill: 'backwards' });
+        return move;
       });
+      strand(row, parts, anims[0], total * snap, gap + pull * 2, green);
+    }
+
+    // one outline around both halves and the strand joining them, redrawn each frame until the snap
+    function strand(row, [left, right], clock, until, longest, green) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg'), shape = document.createElementNS(NS, 'path');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none';
+      shape.style.cssText = 'stroke-width:2;stroke-dasharray:7 4;stroke:' + green + ';fill:color-mix(in srgb, ' + green + ' 35%, transparent)';
+      svg.append(shape); row.style.position = 'relative'; row.append(svg);
+      const radius = parseFloat(getComputedStyle(left).borderTopLeftRadius) || 10;
+      const tick = () => {
+        if (!row.isConnected || (clock.currentTime ?? until) >= until || clock.playState === 'finished') return svg.remove();
+        const o = row.getBoundingClientRect(), l = left.getBoundingClientRect(), r = right.getBoundingClientRect();
+        // the stroke runs down the middle of where the 2px border would be
+        const R = radius - 1, x0 = l.left - o.left + 1, x1 = r.right - o.left - 1;
+        const top = Math.max(l.top, r.top) - o.top + 1, bottom = Math.min(l.bottom, r.bottom) - o.top - 1;
+        const a = l.right - o.left - radius, b = r.left - o.left + radius, mid = (a + b) / 2, half = mid - a;
+        // how far the waist sags towards the centre line: none while touching, nearly shut at full stretch
+        const sag = ((bottom - top) / 2 - 1) * Math.max(0, Math.min(1, (r.left - l.right) / longest));
+        const curve = (from, to, y, dip) => {
+          const d = to > from ? half : -half;
+          return 'C' + (from + d * .55) + ' ' + y + ' ' + (mid - d * .45) + ' ' + (y + dip) + ' ' + mid + ' ' + (y + dip) +
+            'C' + (mid + d * .45) + ' ' + (y + dip) + ' ' + (to - d * .55) + ' ' + y + ' ' + to + ' ' + y;
+        };
+        const corner = (x, y) => 'A' + R + ' ' + R + ' 0 0 1 ' + x + ' ' + y;
+        shape.setAttribute('d', 'M' + (x0 + R) + ' ' + top + 'H' + a + curve(a, b, top, sag) +
+          'H' + (x1 - R) + corner(x1, top + R) + 'V' + (bottom - R) + corner(x1 - R, bottom) +
+          'H' + b + curve(b, a, bottom, -sag) +
+          'H' + (x0 + R) + corner(x0, bottom - R) + 'V' + (top + R) + corner(x0 + R, top) + 'Z');
+        requestAnimationFrame(tick);
+      };
+      tick();
     }
 
     async function download(cacheName, list, label, onProgress) {
@@ -444,13 +529,14 @@
             await download(ITEMS, list, item.name, mine.set);
             const index = load(); index.items[id] = { type, bytes: total(list), paths: list }; save(index);
             await mine.done();
-            const from = { width: mine.el.offsetWidth, height: mine.el.offsetHeight };
-            const old = mine.el.closest('.st-row');
+            let old = mine.el.closest('.st-row');
+            if (old?.isConnected) { live = null; const next = row(type, item); live = mine; await settle(mine.el, next); }
+            old = mine.el.closest('.st-row');   // a search may have redrawn or hidden the row meanwhile
             live = null;
-            if (!old?.isConnected) return 'row';   // filtered out by a search
+            if (!old?.isConnected) return 'row';
             const fresh = row(type, item);
             old.replaceWith(fresh);
-            split(fresh, from);
+            split(fresh);
             await Promise.all(fresh.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})));
             return 'row';
           } finally { live = null; }
@@ -498,8 +584,11 @@
 
     $('st-core').onclick = () => run(async () => {
       if (!files) throw new Error('No file list found. Build the site with worker/build.mjs.');
-      const list = Object.keys(files).filter(f => !/^\/(1|tools|__cdn)\//.test(f));
+      const list = Object.keys(files).filter(f => !/^\/(1|tools|__cdn|gameIcons)\//.test(f));
       await download(CORE, list, 'core site');
+      // earlier versions saved every thumbnail with the core site: clear those out
+      const core = await caches.open(CORE);
+      await Promise.all((await core.keys()).filter(r => new URL(r.url).pathname.startsWith('/gameIcons/')).map(r => core.delete(r)));
       const api = await caches.open(APIS);
       for (const p of ['/api/session', '/api/games', '/api/tools', '/api/favorites']) {
         const r = await fetch(p, { credentials: 'same-origin', cache: 'no-store' });
