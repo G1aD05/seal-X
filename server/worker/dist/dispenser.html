@@ -28,7 +28,6 @@
     [hidden] { display: none !important; }
     .dp-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
     .pg-card .btn-ghost { width: auto; }
-    .pg-card p .btn-ghost { margin-left: 8px; }
     .pg-card input, .pg-card textarea { font: inherit; color: var(--text); background: var(--field-bg); border: 1px solid var(--border-2); border-radius: var(--radius-sm); padding: 8px 12px; margin: 0; max-width: 100%; }
     .pg-card input:focus, .pg-card textarea:focus { border-color: var(--accent); outline: none; }
     .pg-card textarea { display: block; width: 100%; box-sizing: border-box; margin: 8px 0; resize: vertical; }
@@ -39,6 +38,9 @@
     .dp-url a { flex: 1 1 200px; min-width: 0; }
     .dp-count { font-size: 12px; color: var(--text-2); background: var(--bg-4); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
     .pg-card .dp-url .btn-ghost { margin-left: auto; }
+    #dp-pending { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .dp-who { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+    .dp-actions { display: flex; gap: 8px; margin-left: auto; }
     .dp-empty { color: var(--text-3); font-size: 13px; }
     .pg-card a { color: var(--link); overflow-wrap: anywhere; }
     #dp-link:not(:empty) { margin: 10px 0; }
@@ -313,8 +315,10 @@
   function draw(d) {
     $('dp-pending').replaceChildren(...d.pending.map(r => {
       const also = r.sharesDeviceWith.length ? `, same device as ${r.sharesDeviceWith.join(', ')}` : '';
-      const row = el('p', `${r.user}: ${r.days} days old, ${r.hours} h played${also} `);
-      row.append(el('button', 'Approve', () => act({ action: 'approve', user: r.user })), el('button', 'Deny', () => act({ action: 'deny', user: r.user })));
+      const row = document.createElement('div'), who = el('span', `${r.user}: ${r.days} days old, ${r.hours} h played${also}`), buttons = document.createElement('span');
+      row.className = 'dp-url'; who.className = 'dp-who'; buttons.className = 'dp-actions';
+      buttons.append(el('button', 'Approve', () => act({ action: 'approve', user: r.user })), el('button', 'Deny', () => act({ action: 'deny', user: r.user })));
+      row.append(who, buttons);
       return row;
     }));
     if (!d.pending.length) $('dp-pending').textContent = 'No one is waiting.';
