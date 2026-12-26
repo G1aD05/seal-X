@@ -612,6 +612,14 @@ function openAdmin() {
     if (CURRENT_USER.isTier7 && window.Tier7Admin) Tier7Admin.setup();
   }
   organizeAdminPanel();
+  if (isT3 && !$('admin-analytics-link')) {
+    const link = document.createElement('a');
+    link.id = 'admin-analytics-link';
+    link.href = '/analytics.html';
+    link.textContent = 'Open analytics →';
+    link.style.cssText = 'display:inline-block;margin:0 0 12px;color:inherit;font-weight:600;';
+    $('admin-groups').before(link);
+  }
   $('admin-overlay').classList.remove('hidden');
   loadAdminPanelData();
 }

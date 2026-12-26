@@ -7,6 +7,53 @@ let FAVORITES = new Set(); // game ids the signed-in user has starred — Games 
 // ── PAGINATION ───────────────────────────────────────────────────
 // Only one page of cards is built at a time, so the browser never has to
 // fetch every thumbnail up front. Images below are also lazy-loaded.
+let RATINGS = {}; // { gameId: { up, down, score, mine } } — Games page only
+let UNRATED = 0.5;
+
+// Best rated first. Ties (including every unrated game) keep the library's order.
+function byRating(list) {
+  if (COLLECTION !== 'games') return list;
+  const s = g => (RATINGS[g.id] ? RATINGS[g.id].score : UNRATED);
+  return [...list].sort((a, b) => s(b) - s(a));
+}
+
+async function loadRatings() {
+  if (COLLECTION !== 'games') return;
+  try {
+    const res = await API.getRatings();
+    RATINGS = res.items || {};
+    UNRATED = res.unrated;
+  } catch { RATINGS = {}; } // offline or older server: library order
+}
+
+function rateButtons(id) {
+  const r = RATINGS[id] || { up: 0, down: 0, mine: 0 };
+  const btn = (vote, emoji, count, label) =>
+    `<button type="button" class="rate-btn" data-id="${escapeHtml(id)}" data-vote="${vote}" aria-pressed="${r.mine === vote}" aria-label="${label}, ${count} so far" title="${label}">${emoji} ${count}</button>`;
+  return `<div class="rate-row">${btn(1, '👍', r.up, 'Like')}${btn(-1, '👎', r.down, 'Dislike')}</div>`;
+}
+
+// Updates the buttons in place; the new order applies on the next search, page turn or load,
+// so a card never jumps away from under the pointer.
+async function rate(id, vote) {
+  if (!CURRENT_USER) return openAuth();
+  const mine = RATINGS[id] ? RATINGS[id].mine : 0;
+  try {
+    RATINGS[id] = await API.rateGame(id, mine === vote ? 0 : vote);
+  } catch (err) {
+    return SealDialog.alert(err.message || 'Could not save your rating.');
+  }
+  // the grid may have been redrawn while saving, so look the buttons up now
+  document.querySelectorAll('.rate-btn').forEach(btn => {
+    if (btn.dataset.id !== id) return;
+    const v = Number(btn.dataset.vote), count = v === 1 ? RATINGS[id].up : RATINGS[id].down;
+    const label = v === 1 ? 'Like' : 'Dislike';
+    btn.textContent = `${v === 1 ? '👍' : '👎'} ${count}`;
+    btn.setAttribute('aria-pressed', RATINGS[id].mine === v);
+    btn.setAttribute('aria-label', `${label}, ${count} so far`);
+  });
+}
+
 const PAGE_SIZE = 24;
 let page = 1;
 let lastQuery = '';
@@ -24,6 +71,9 @@ let lastQuery = '';
     :root:root:root:root .pager-gap { color:var(--text-3); padding:0 2px; }
     :root:root:root:root .pager-count { flex-basis:100%; text-align:center; font-size:13px; color:var(--text-3); margin-top:4px; }
     :root:root:root:root #game-grid { scroll-margin-top:90px; }
+    :root:root:root:root .rate-row { display:flex; gap:8px; margin-top:10px; }
+    :root:root:root:root .rate-btn { font:inherit; font-size:13px; cursor:pointer; padding:4px 12px; border-radius:999px; color:var(--text); background:transparent; border:2px solid var(--border-2); }
+    :root:root:root:root .rate-btn[aria-pressed="true"] { background:#f49bc8; color:#25102f; border-color:#0e0a12; }
   `;
   document.head.appendChild(st);
 })();
@@ -101,6 +151,7 @@ function renderItems(list) {
           ${trendBadge(item.id)}
         </div>
         <p class="game-desc">${item.desc}</p>
+        ${COLLECTION === 'games' ? rateButtons(item.id) : ''}
       </div>
     `;
     grid.appendChild(card);
@@ -112,6 +163,13 @@ function renderItems(list) {
       if (!await SealDialog.confirm('Remove this from the library?')) return;
       await API.remove(COLLECTION, btn.dataset.id);
       await loadItems();
+    });
+  });
+
+  grid.querySelectorAll('.rate-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation(); // the whole card is a link
+      rate(btn.dataset.id, Number(btn.dataset.vote));
     });
   });
 
@@ -242,12 +300,7 @@ async function loadTrending() {
 function filterItems() {
   const q = $('search-input').value.toLowerCase();
   if (q !== lastQuery) { page = 1; lastQuery = q; }
-  const filtered = ITEMS.filter(g =>
-    g.name.toLowerCase().includes(q) ||
-    g.desc.toLowerCase().includes(q) ||
-    g.tag.toLowerCase().includes(q)
-  );
-  renderItems(filtered);
+  renderItems(applyCurrentFilter());
   renderTrending();
   renderFavorites();
 }
@@ -285,7 +338,7 @@ window.addEventListener('offline', checkOffline);
 
 async function loadItems() {
   OFFLINE = !navigator.onLine;
-  LIBRARY = await API.list(COLLECTION);
+  [LIBRARY] = await Promise.all([API.list(COLLECTION), loadRatings()]);
   showLibrary();
   if (COLLECTION === 'games') checkOffline(); // not awaited, so online loading is no slower
 }
@@ -300,6 +353,8 @@ function setupAddForm() {
     const admin = e.detail && e.detail.isAdmin;
     panel.classList.toggle('hidden', !admin);
     renderItems(ITEMS.length ? applyCurrentFilter() : ITEMS);
+    // signing in or out changes which thumb is highlighted
+    loadRatings().then(() => { if (ITEMS.length) renderItems(applyCurrentFilter()); });
   });
 
   form.addEventListener('submit', async e => {
@@ -326,9 +381,9 @@ function setupAddForm() {
 
 function applyCurrentFilter() {
   const q = $('search-input').value.toLowerCase();
-  return ITEMS.filter(g =>
+  return byRating(ITEMS.filter(g =>
     g.name.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q) || g.tag.toLowerCase().includes(q)
-  );
+  ));
 }
 
 async function initGridPage() {
