@@ -317,9 +317,10 @@
       const box = document.createElement('div'), ul = document.createElement('ul'), area = document.createElement('textarea');
       area.placeholder = 'One URL per line'; area.rows = 3;
       ul.append(...t.urls.map(u => { const li = el('li', `${u.url} (given ${u.given}×) `); li.append(el('button', 'Remove', () => act({ action: 'removeUrl', typeId: t.id, url: u.url }))); return li; }));
-      box.append(el('h3', t.name), ul, area,
-        el('button', 'Add URLs', () => act({ action: 'addUrls', typeId: t.id, urls: area.value })),
+      const buttons = document.createElement('div'); buttons.className = 'dp-row';
+      buttons.append(el('button', 'Add URLs', () => act({ action: 'addUrls', typeId: t.id, urls: area.value })),
         el('button', 'Delete type', async () => await SealDialog.confirm(`Delete “${t.name}” and its URLs?`) && act({ action: 'removeType', typeId: t.id })));
+      box.append(el('h3', t.name), ul, area, buttons);
       return box;
     }));
     $('dp-settings').replaceChildren(...Object.entries(LABELS).map(([k, text]) => {
