@@ -34,10 +34,37 @@ async function ranged(req, res) {
   headers.set("Content-Length", String(end - start + 1));
   return new Response(blob.slice(start, end + 1), { status: 206, headers });
 }
+// The CDN mirrors games load from all name the same GitHub file; map each to the one saved copy.
+const CDN = /^((cdn|fastly|testingcf|gcore)\.jsdelivr\.net|raw\.githubusercontent\.com|raw(cdn)?\.githack\.com|cdn\.statically\.io)$/;
+function cdnPath(url) {
+  if (!CDN.test(url.hostname)) return null;
+  const seg = url.pathname.split("/").filter(Boolean);
+  let owner, repo;
+  if (/jsdelivr|statically/.test(url.hostname)) {
+    if (seg.shift() !== "gh") return null;
+    owner = seg.shift(); repo = (seg.shift() || "").split("@")[0];
+  } else {
+    owner = seg.shift(); repo = (seg.shift() || "").split("@")[0];
+    seg.splice(0, seg[0] === "refs" ? 3 : 1); // the branch or commit
+  }
+  return owner && repo && seg.length ? `/__cdn/gh/${owner.toLowerCase()}/${repo.toLowerCase()}/${seg.join("/")}` : null;
+}
+async function fromCdn(req, path) {
+  const saved = await find(ITEMS, path);
+  return saved ? ranged(req, saved) : fetch(req);
+}
 // downloaded games and tools come from the device; everything else prefers the network
 async function offline(req, path) {
   const saved = await find(ITEMS, path);
-  if (saved) return ranged(req, saved);
+  if (saved) {
+    // a folder link without "/" needs the redirect, or relative files resolve one folder up
+    if (req.mode === "navigate" && !path.endsWith("/")
+        && !(await (await caches.open(ITEMS)).match(key(path)))
+        && (await find(ITEMS, path + "/"))) {
+      return Response.redirect(path + "/" + new URL(req.url).search, 302);
+    }
+    return ranged(req, saved);
+  }
   const isApi = path.startsWith("/api/");
   const store = isApi ? APIS : CORE;
   try {
@@ -61,7 +88,11 @@ addEventListener("fetch", (event) => {
     return;
   }
   const req = event.request, url = new URL(req.url), path = url.pathname;
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin) {
+    const saved = req.method === "GET" && cdnPath(url);
+    if (saved) event.respondWith(fromCdn(req, saved));
+    return;
+  }
   // a different account must never see the previous one's saved answers
   if (req.method !== "GET") {
     if (/^\/api\/(login|logout|register)$/.test(path)) event.waitUntil(caches.delete(APIS));

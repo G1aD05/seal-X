@@ -310,6 +310,8 @@ the-man-from-the-window: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/
 the-worlds-hardest-game-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/world
 the-worlds-hardest-game-3: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/world
 ultrakill: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity@main/ultrakill/StreamingAssets
+undertale: could not list arcade-v/gamemaker@HEAD
+undertale-yellow: could not list arcade-v/gamemaker@HEAD
 vib-ribbon: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
 vib-ribbon: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
 warioware: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip

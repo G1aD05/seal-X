@@ -256,6 +256,8 @@ const API = {
   addFavorite(id) { return this._req('/api/favorites/' + encodeURIComponent(id), { method: 'POST' }); },
   removeFavorite(id) { return this._req('/api/favorites/' + encodeURIComponent(id), { method: 'DELETE' }); },
   getTrending(limit) { return this._req('/api/trending' + (limit ? '?limit=' + limit : '')); },
+  getRatings() { return this._req('/api/ratings'); },
+  rateGame(id, vote) { return this._req('/api/ratings/' + encodeURIComponent(id), { method: 'POST', body: JSON.stringify({ vote }) }); },
   stopPlaying() { return this._req('/api/now-playing/stop', { method: 'POST' }); },
   grantGameReward(gameId, key, amount, label) {
     return this._req('/api/rewards/grant', { method: 'POST', body: JSON.stringify({ gameId, key, amount, label }) });

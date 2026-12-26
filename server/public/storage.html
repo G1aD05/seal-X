@@ -214,11 +214,27 @@
       .st-key{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0 18px;font-size:13px;color:var(--text-2)}
       .st-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
       .st-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+      .st-row .btn-ghost{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:auto;margin:0;white-space:nowrap;height:34px;line-height:1}
       .st-row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .st-row span{color:var(--text-3);font-size:13px}
       .st-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
       .st-actions button{width:auto;margin:0}
       #st-find{width:100%;box-sizing:border-box;padding:10px 14px}
+      /* the Download button turns into this: it starts at the button's size, then stretches into a bar */
+      .st-progress{position:relative;flex:none;box-sizing:border-box;overflow:hidden;display:grid;place-items:center;border:2px dashed var(--border-2);border-radius:var(--wob-sm,10px);background:transparent;
+        transition:width .45s cubic-bezier(.34,1.3,.5,1),height .45s cubic-bezier(.34,1.3,.5,1),border-color .3s}
+      .st-progress.open{width:min(240px,42vw)!important;height:34px!important}
+      .st-progress .st-fill{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#c58bea,#f49bc8);opacity:.42;transition:transform .25s linear,background .3s,opacity .3s}
+      .st-progress .st-fill::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,#fff6 50%,transparent 65%);background-size:250% 100%;animation:st-shine 1.3s linear infinite}
+      .st-row .st-progress span{position:relative;color:var(--text);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;animation:st-in .3s .15s both}
+      .st-progress .st-old{position:absolute;animation:st-out .2s both}
+      .st-progress.done{border-color:var(--success,#9be7b8)}
+      .st-progress.done .st-fill{background:var(--success,#9be7b8);opacity:.35}
+      .st-progress.done .st-fill::after{display:none}
+      @keyframes st-shine{from{background-position:120% 0}to{background-position:-60% 0}}
+      @keyframes st-in{from{opacity:0;transform:translateY(5px)}}
+      @keyframes st-out{to{opacity:0;transform:translateY(-8px)}}
+      @media (prefers-reduced-motion:reduce){.st-progress,.st-progress .st-fill{transition:none}.st-progress *,.st-progress .st-fill::after{animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important}}
     </style>
     <div class="st-bar" id="st-bar" role="img"></div>
     <div class="st-key" id="st-key"></div>
@@ -266,17 +282,39 @@
     const load = () => { try { return JSON.parse(localStorage.getItem(INDEX)) || { core: null, items: {} }; } catch { return { core: null, items: {} }; } };
     const save = i => localStorage.setItem(INDEX, JSON.stringify(i));
     const say = t => { $('st-msg').textContent = t; };
-    let files = null, library = { games: [], tools: [] }, busy = false;
+    let files = null, external = { files: {}, games: {} }, library = { games: [], tools: [] }, busy = false, live = null;   // live: the row that is downloading
 
     await initSealPage();
     if (!('serviceWorker' in navigator) || !window.caches) return say('This browser can’t save the site for offline use (it needs https).');
     try { await navigator.serviceWorker.register('/sw.js', { scope: '/' }); await navigator.serviceWorker.ready; }
     catch (e) { return say('Could not start the offline worker: ' + e.message); }
     try { const r = await fetch('/offline-manifest.json', { cache: 'no-store' }); if (r.ok) files = await r.json(); } catch {}
+    try { const r = await fetch('/offline-external.json', { cache: 'no-store' }); if (r.ok) external = await r.json(); } catch {}
+    if (files) for (const [k, v] of Object.entries(external.files)) files[k] = v[0];
+    // a CDN file is fetched from jsDelivr, or from GitHub if that fails
+    async function get(f) {
+      if (!f.startsWith('/__cdn/')) return fetch(key(f), { cache: 'no-store' });
+      const [owner, repo, ...rest] = f.slice('/__cdn/gh/'.length).split('/');
+      const ref = external.files[f][1], path = key(rest.join('/'));
+      try {
+        const r = await fetch('https://cdn.jsdelivr.net/gh/' + owner + '/' + repo + (ref === 'HEAD' ? '' : '@' + ref) + '/' + path);
+        if (r.ok) return r;
+      } catch {}
+      return fetch('https://raw.githubusercontent.com/' + owner + '/' + repo + '/' + ref + '/' + path);
+    }
     for (const c of ['games', 'tools']) { try { library[c] = await API.list(c); } catch {} }
 
-    // which files make up a library entry: its whole folder, or the single page
+    // thumbnails aren't part of the core site: each one is saved with its own game or tool
     function filesFor(item) {
+      const list = gameFiles(item);
+      if (!list) return list;
+      let thumb;
+      try { const u = new URL(item.thumb, location.origin + '/'); if (u.origin === location.origin) thumb = decodeURIComponent(u.pathname); } catch {}
+      return thumb?.startsWith('/gameIcons/') && files[thumb] && !list.includes(thumb) ? list.concat(thumb) : list;
+    }
+
+    // which files make up a library entry: its whole folder, or the single page
+    function gameFiles(item) {
       let u, p;
       try { u = new URL(item.url, location.origin + '/'); p = decodeURIComponent(u.pathname); } catch { return null; }
       if (u.origin !== location.origin || !files) return null;
@@ -289,26 +327,163 @@
         if (!/^\/(1|tools)\/./.test(prefix)) return null;
       }
       const list = Object.keys(files).filter(f => f.startsWith(prefix));
-      return list.length ? list : null;
+      return list.length ? list.concat(external.games[prefix] || []) : null;
     }
     const total = list => list.reduce((n, f) => n + files[f], 0);
 
-    async function download(cacheName, list, label) {
+    // swaps a button for a bar of the same size, which then stretches out
+    function morph(button) {
+      const bar = document.createElement('div'); bar.className = 'st-progress';
+      bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
+      bar.style.width = button.offsetWidth + 'px'; bar.style.height = button.offsetHeight + 'px';
+      const fill = document.createElement('i'); fill.className = 'st-fill';
+      const old = document.createElement('span'); old.className = 'st-old'; old.textContent = button.textContent; old.onanimationend = () => old.remove();
+      const text = document.createElement('span');
+      bar.append(fill, old, text);
+      button.replaceWith(bar);
+      void bar.offsetWidth; bar.classList.add('open');   // lay out at button size first, so it animates
+      const set = (ratio) => {
+        const pct = Math.min(100, Math.floor(ratio * 100));
+        fill.style.transform = 'scaleX(' + Math.min(1, ratio) + ')';
+        text.textContent = pct + '%'; bar.setAttribute('aria-valuenow', pct);
+      };
+      const done = async () => {
+        set(1); bar.classList.add('done'); text.textContent = '✓ Saved';
+        await new Promise(r => setTimeout(r, 650));
+      };
+      set(0);
+      return { el: bar, set, done };
+    }
+
+    const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const EASE = 'cubic-bezier(.4,0,.2,1)';
+
+    // step 1: the finished bar eases into the exact space the two new buttons will take
+    async function settle(bar, fresh) {
+      const old = bar.closest('.st-row');
+      // lay the new row out for a moment (never painted) to measure it
+      old.after(fresh);
+      const parts = [...fresh.querySelectorAll('.btn-ghost')];
+      const gap = parseFloat(getComputedStyle(fresh).columnGap) || 0;
+      const width = parts.reduce((n, b) => n + b.getBoundingClientRect().width, gap * (parts.length - 1));
+      const height = parts[0].getBoundingClientRect().height;
+      const info = fresh.querySelector('span').textContent;
+      fresh.remove();
+      if (still()) return;
+      const was = old.querySelector('span');
+      was.textContent = info; was.animate([{ opacity: .3 }, { opacity: 1 }], 380);
+      const from = bar.getBoundingClientRect(), timing = { duration: 380, easing: EASE, fill: 'forwards' };
+      bar.querySelector('span:last-child').animate([{ opacity: 1 }, { opacity: 0 }], { ...timing, duration: 220 });
+      // fill:forwards outranks normal styles but not the .open !important size, so drop that class first
+      bar.style.width = from.width + 'px'; bar.style.height = from.height + 'px'; bar.style.transition = 'none';
+      bar.classList.remove('open');
+      await bar.animate([{ width: from.width + 'px', height: from.height + 'px' }, { width: width + 'px', height: height + 'px' }], timing).finished;
+    }
+
+    // step 2: that one green shape pinches apart into the two buttons
+    function split(row) {
+      const parts = [...row.querySelectorAll('.btn-ghost')];
+      if (parts.length !== 2 || still()) return;
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      const green = getComputedStyle(row).getPropertyValue('--success').trim() || '#9be7b8';
+      const fill = 'color-mix(in srgb, ' + green + ' 35%, transparent)';
+      // measure both before animating either
+      const ends = parts.map(b => ({ width: b.getBoundingClientRect().width, css: getComputedStyle(b) }));
+      const frames = ends.map(({ width, css }, i) => {
+        const [inner, edge] = i ? [['TopLeft', 'BottomLeft'], 'Left'] : [['TopRight', 'BottomRight'], 'Right'];
+        const end = { width: width + 'px', marginLeft: '0px', backgroundColor: css.backgroundColor };
+        // each half is widened to meet in the middle, so together they cover exactly what the bar did
+        const start = { width: width + gap / 2 + 'px', marginLeft: i ? -gap + 'px' : '0px', backgroundColor: fill };
+        for (const side of ['Top', 'Right', 'Bottom', 'Left']) { end['border' + side + 'Color'] = css['border' + side + 'Color']; start['border' + side + 'Color'] = green; }
+        const flat = {}, round = {};
+        for (const c of inner) { flat['border' + c + 'Radius'] = '0px'; round['border' + c + 'Radius'] = css['border' + c + 'Radius']; }
+        flat['border' + edge + 'Color'] = 'transparent';
+        return { start, end, flat, round, color: css.color };
+      });
+      // pull: how far each half moves outward; after the snap it springs back past rest and settles
+      const total = 950, snap = .42, pull = 9;
+      const anims = parts.map((b, i) => {
+        const { start, end, round, color } = frames[i];
+        const at = (x, sx = 1, sy = 1) => 'translateX(' + (i ? x : -x) + 'px) scale(' + sx + ',' + sy + ')';
+        // until the snap the buttons are bare: strand() draws them and the strand as one shape
+        const bare = { backgroundColor: 'transparent', borderTopColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: 'transparent' };
+        const held = { ...start, ...round, ...bare };
+        const taut = { ...held, width: end.width, marginLeft: '0px', transform: at(pull, 1.05, .95) };
+        const freed = { ...taut, ...start, width: end.width, marginLeft: '0px' };
+        const loose = { ...end, ...round };
+        const move = b.animate([
+          { ...held, transform: at(0) },
+          { ...held, transform: at(0), offset: .1, easing: 'cubic-bezier(.45,0,.7,.6)' },          // strains
+          { ...taut, offset: snap },
+          { ...freed, offset: snap, easing: 'cubic-bezier(.2,.7,.4,1)' },                          // snaps
+          { ...loose, transform: at(-4, .92, 1.09), offset: .58, easing: 'ease-in-out' },           // recoils
+          { ...loose, transform: at(3, 1.05, .95), offset: .72, easing: 'ease-in-out' },
+          { ...loose, transform: at(-1.5, .98, 1.02), offset: .85, easing: 'ease-in-out' },
+          { ...loose, transform: at(0) },
+        ], total);
+        b.animate([{ color: 'transparent' }, { color }], { duration: 260, delay: total * snap, easing: 'ease-out', fill: 'backwards' });
+        return move;
+      });
+      strand(row, parts, anims[0], total * snap, gap + pull * 2, green);
+    }
+
+    // one outline around both halves and the strand joining them, redrawn each frame until the snap
+    function strand(row, [left, right], clock, until, longest, green) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg'), shape = document.createElementNS(NS, 'path');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none';
+      shape.style.cssText = 'stroke-width:2;stroke-dasharray:7 4;stroke:' + green + ';fill:color-mix(in srgb, ' + green + ' 35%, transparent)';
+      svg.append(shape); row.style.position = 'relative'; row.append(svg);
+      const radius = parseFloat(getComputedStyle(left).borderTopLeftRadius) || 10;
+      const tick = () => {
+        if (!row.isConnected || (clock.currentTime ?? until) >= until || clock.playState === 'finished') return svg.remove();
+        const o = row.getBoundingClientRect(), l = left.getBoundingClientRect(), r = right.getBoundingClientRect();
+        // the stroke runs down the middle of where the 2px border would be
+        const R = radius - 1, x0 = l.left - o.left + 1, x1 = r.right - o.left - 1;
+        const top = Math.max(l.top, r.top) - o.top + 1, bottom = Math.min(l.bottom, r.bottom) - o.top - 1;
+        const a = l.right - o.left - radius, b = r.left - o.left + radius, mid = (a + b) / 2, half = mid - a;
+        // how far the waist sags towards the centre line: none while touching, nearly shut at full stretch
+        const sag = ((bottom - top) / 2 - 1) * Math.max(0, Math.min(1, (r.left - l.right) / longest));
+        const curve = (from, to, y, dip) => {
+          const d = to > from ? half : -half;
+          return 'C' + (from + d * .55) + ' ' + y + ' ' + (mid - d * .45) + ' ' + (y + dip) + ' ' + mid + ' ' + (y + dip) +
+            'C' + (mid + d * .45) + ' ' + (y + dip) + ' ' + (to - d * .55) + ' ' + y + ' ' + to + ' ' + y;
+        };
+        const corner = (x, y) => 'A' + R + ' ' + R + ' 0 0 1 ' + x + ' ' + y;
+        shape.setAttribute('d', 'M' + (x0 + R) + ' ' + top + 'H' + a + curve(a, b, top, sag) +
+          'H' + (x1 - R) + corner(x1, top + R) + 'V' + (bottom - R) + corner(x1 - R, bottom) +
+          'H' + b + curve(b, a, bottom, -sag) +
+          'H' + (x0 + R) + corner(x0, bottom - R) + 'V' + (top + R) + corner(x0 + R, top) + 'Z');
+        requestAnimationFrame(tick);
+      };
+      tick();
+    }
+
+    async function download(cacheName, list, label, onProgress) {
       const need = total(list), est = await navigator.storage?.estimate?.();
       if (est && need > est.quota - est.usage) throw new Error('Not enough space: this needs ' + size(need) + '.');
       const cache = await caches.open(cacheName), queue = [...list], added = [];
       let done = 0, failed = null;
+      const report = () => { say('Downloading ' + label + ': ' + size(Math.min(done, need)) + ' of ' + size(need)); onProgress?.(need ? done / need : 1); };
       const worker = async () => {
         while (queue.length && !failed) {
           const f = queue.shift();
           try {
-            const r = await fetch(key(f), { cache: 'no-store' });
-            if (r.status !== 200) throw new Error(f + ' answered ' + r.status);
             const had = await cache.match(key(f));
-            await cache.put(key(f), new Response(r.body, { headers: r.headers }));   // drops any "redirected" mark
+            // games share emulator files, so don't fetch a saved CDN file twice
+            if (had && f.startsWith('/__cdn/')) { done += files[f]; report(); continue; }
+            const r = await get(f);
+            if (r.status !== 200) throw new Error(f + ' answered ' + r.status);
+            // count bytes as they arrive, so big files move the bar too
+            let got = 0;
+            const count = new TransformStream({ transform(chunk, out) {
+              const step = Math.min(chunk.byteLength, files[f] - got);
+              got += step; done += step; report(); out.enqueue(chunk);
+            } });
+            await cache.put(key(f), new Response(r.body.pipeThrough(count), { headers: r.headers }));   // drops any "redirected" mark
             if (!had) added.push(f);
-            done += files[f];
-            say('Downloading ' + label + ': ' + size(done) + ' of ' + size(need));
+            done += files[f] - got; report();
           } catch (e) { failed = e; }
         }
       };
@@ -319,9 +494,10 @@
     async function run(work) {
       if (busy) return say('Wait for the current download to finish.');
       busy = true;
-      try { await work(); say('Done.'); }
+      let onlyUsage = false;
+      try { onlyUsage = await work() === 'row'; say('Done.'); }
       catch (e) { say(e.name === 'QuotaExceededError' ? 'Your browser ran out of space.' : 'Failed: ' + e.message); }
-      busy = false; draw();
+      busy = false; if (onlyUsage) drawUsage(); else draw();
     }
 
     async function removeItem(id) {
@@ -341,16 +517,36 @@
       const info = document.createElement('span');
       info.textContent = have ? size(have.bytes) + ' · saved' : list ? size(total(list)) : files ? 'Can’t be downloaded' : 'Connect to download';
       el.append(name, info);
-      const button = (text, fn) => { const b = document.createElement('button'); b.className = 'btn-ghost'; b.textContent = text; b.onclick = () => run(fn); el.append(b); };
-      const get = async () => {
-        await download(ITEMS, list, item.name);
-        const index = load(); index.items[id] = { type, bytes: total(list), paths: list }; save(index);
+      const button = (text, fn) => { const b = document.createElement('button'); b.className = 'btn-ghost'; b.textContent = text; b.onclick = () => fn(b); el.append(b); };
+      // redrawing (e.g. while searching) must keep the running bar, not offer the buttons again
+      if (live?.id === id) { el.append(live.el); return el; }
+      const get = (b) => {
+        if (busy) return say('Wait for the current download to finish.');
+        const mine = live = { id, ...morph(b) };
+        for (const other of [...el.querySelectorAll('a, button')]) other.remove();
+        run(async () => {
+          try {
+            await download(ITEMS, list, item.name, mine.set);
+            const index = load(); index.items[id] = { type, bytes: total(list), paths: list }; save(index);
+            await mine.done();
+            let old = mine.el.closest('.st-row');
+            if (old?.isConnected) { live = null; const next = row(type, item); live = mine; await settle(mine.el, next); }
+            old = mine.el.closest('.st-row');   // a search may have redrawn or hidden the row meanwhile
+            live = null;
+            if (!old?.isConnected) return 'row';
+            const fresh = row(type, item);
+            old.replaceWith(fresh);
+            split(fresh);
+            await Promise.all(fresh.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})));
+            return 'row';
+          } finally { live = null; }
+        });
       };
       if (have) {
         const a = document.createElement('a'); a.className = 'btn-ghost'; a.textContent = 'Play';
         a.href = 'play.html?c=' + type + '&g=' + encodeURIComponent(item.id); el.append(a);
         if (list && total(list) !== have.bytes) button('Update', get);
-        button('Remove', () => removeItem(id));
+        button('Remove', () => run(() => removeItem(id)));
       } else if (list) button('Download', get);
       return el;
     }
@@ -361,6 +557,11 @@
         const rows = library[type].filter(i => i.name.toLowerCase().includes(q)).map(i => row(type, i));
         $('st-' + type).replaceChildren(...(rows.length ? rows : [document.createTextNode('Nothing to show.')]));
       }
+      await drawUsage();
+    }
+
+    async function drawUsage() {
+      const index = load();
       $('st-core').textContent = index.core ? 'Update core site' : 'Download core site';
       const est = (await navigator.storage?.estimate?.()) || { usage: 0, quota: 0 };
       const sum = t => Object.values(index.items).filter(i => i.type === t).reduce((n, i) => n + i.bytes, 0);
@@ -383,8 +584,11 @@
 
     $('st-core').onclick = () => run(async () => {
       if (!files) throw new Error('No file list found. Build the site with worker/build.mjs.');
-      const list = Object.keys(files).filter(f => !/^\/(1|tools)\//.test(f));
+      const list = Object.keys(files).filter(f => !/^\/(1|tools|__cdn|gameIcons)\//.test(f));
       await download(CORE, list, 'core site');
+      // earlier versions saved every thumbnail with the core site: clear those out
+      const core = await caches.open(CORE);
+      await Promise.all((await core.keys()).filter(r => new URL(r.url).pathname.startsWith('/gameIcons/')).map(r => core.delete(r)));
       const api = await caches.open(APIS);
       for (const p of ['/api/session', '/api/games', '/api/tools', '/api/favorites']) {
         const r = await fetch(p, { credentials: 'same-origin', cache: 'no-store' });
