@@ -28,13 +28,18 @@
     [hidden] { display: none !important; }
     .dp-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
     .pg-card .btn-ghost { width: auto; }
-    .pg-card p .btn-ghost, .pg-card li .btn-ghost { margin-left: 8px; }
+    .pg-card p .btn-ghost { margin-left: 8px; }
     .pg-card input, .pg-card textarea { font: inherit; color: var(--text); background: var(--field-bg); border: 1px solid var(--border-2); border-radius: var(--radius-sm); padding: 8px 12px; margin: 0; max-width: 100%; }
     .pg-card input:focus, .pg-card textarea:focus { border-color: var(--accent); outline: none; }
     .pg-card textarea { display: block; width: 100%; box-sizing: border-box; margin: 8px 0; resize: vertical; }
     .pg-card input[type="number"] { width: 90px; }
     .pg-card label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .pg-card li { overflow-wrap: anywhere; margin-bottom: 6px; }
+    .dp-urls { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+    .dp-url { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 8px 8px 14px; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius-md); }
+    .dp-url a { flex: 1 1 200px; min-width: 0; }
+    .dp-count { font-size: 12px; color: var(--text-2); background: var(--bg-4); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+    .pg-card .dp-url .btn-ghost { margin-left: auto; }
+    .dp-empty { color: var(--text-3); font-size: 13px; }
     .pg-card a { color: var(--link); overflow-wrap: anywhere; }
     #dp-link:not(:empty) { margin: 10px 0; }
     #dp-types { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -316,7 +321,15 @@
     $('dp-list').replaceChildren(...d.types.map(t => {
       const box = document.createElement('div'), ul = document.createElement('ul'), area = document.createElement('textarea');
       area.placeholder = 'One URL per line'; area.rows = 3;
-      ul.append(...t.urls.map(u => { const li = el('li', `${u.url} (given ${u.given}×) `); li.append(el('button', 'Remove', () => act({ action: 'removeUrl', typeId: t.id, url: u.url }))); return li; }));
+      ul.className = 'dp-urls';
+      ul.append(...t.urls.map(u => {
+        const li = el('li', ''), a = el('a', u.url), count = el('span', `given ${u.given}×`);
+        li.className = 'dp-url'; count.className = 'dp-count';
+        a.href = u.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        li.append(a, count, el('button', 'Remove', () => act({ action: 'removeUrl', typeId: t.id, url: u.url })));
+        return li;
+      }));
+      if (!t.urls.length) { const li = el('li', 'No URLs yet.'); li.className = 'dp-empty'; ul.append(li); }
       const buttons = document.createElement('div'); buttons.className = 'dp-row';
       buttons.append(el('button', 'Add URLs', () => act({ action: 'addUrls', typeId: t.id, urls: area.value })),
         el('button', 'Delete type', async () => await SealDialog.confirm(`Delete “${t.name}” and its URLs?`) && act({ action: 'removeType', typeId: t.id })));
