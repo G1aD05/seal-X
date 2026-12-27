@@ -412,3 +412,36 @@
   :root:root:root:root body > .dock:hover, :root:root:root:root body > .dock:has(:focus-visible) { width: 156px; box-shadow: none; }
   :root:root:root:root body > .dock { padding-right: 14px; }
 }
+
+/* ── Phones: the signed-in header fits, using icons where there were words ── */
+@media (max-width: 600px) {
+  :root:root:root:root .site-header { padding: 0 8px !important; gap: 6px; }
+  :root:root:root:root .header-actions { min-width: 0; gap: 6px; }
+  :root:root:root:root .header-actions .user-chip { gap: 2px; min-width: 0; padding: 3px; }
+  :root:root:root:root .header-actions .user-chip .user-avatar { flex: 0 0 auto; }
+  :root:root:root:root .header-actions .wallet-chip { padding: 4px 7px; gap: 5px; white-space: nowrap; }
+  :root:root:root:root .header-actions .user-chip button.chip-btn:not(.hidden) {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    width: 30px; height: 30px; padding: 0 !important; margin: 0; gap: 0; font-size: 0;
+  }
+  /* "Sign out" has no icon in the page, so draw one */
+  :root:root:root:root .header-actions button[onclick="logout()"]::before {
+    content: ""; width: 17px; height: 17px; background: currentColor;
+    --signout: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 17 5-5-5-5M21 12H9M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3C/svg%3E");
+    -webkit-mask: var(--signout) center / contain no-repeat; mask: var(--signout) center / contain no-repeat;
+  }
+  :root:root:root:root .header-actions .cloak-btn { flex: 0 0 auto; }
+}
+@media (max-width: 345px) {
+  :root:root:root:root .site-header .header-logo { display: none; }
+}
+
+/* Phones and tablets: Seal Customize is a round button sitting above the bottom bar, not on top of it */
+@media (max-width: 920px) {
+  :root:root:root:root .seal-customize-btn {
+    right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    width: 44px; height: 44px; padding: 0; justify-content: center; gap: 0; font-size: 0;
+  }
+  /* chat has its message bar down there, so go above the Send button */
+  :root:root:root:root body:has(.dc-app) .seal-customize-btn { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+}
