@@ -436,12 +436,7 @@
   :root:root:root:root .site-header .header-logo { display: none; }
 }
 
-/* Phones and tablets: Seal Customize is a round button sitting above the bottom bar, not on top of it */
+/* Phones and tablets: no Seal Customize (its drag editing needs a mouse anyway) */
 @media (max-width: 920px) {
-  :root:root:root:root .seal-customize-btn {
-    right: 12px; bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-    width: 44px; height: 44px; padding: 0; justify-content: center; gap: 0; font-size: 0;
-  }
-  /* chat has its message bar down there, so go above the Send button */
-  :root:root:root:root body:has(.dc-app) .seal-customize-btn { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  :root:root:root:root .seal-customize-btn { display: none; }
 }
