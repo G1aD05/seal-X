@@ -1684,10 +1684,10 @@ body.seal-edit-mode .seal-customize-ui * { cursor: default !important; }
 }
 .reposition-preview-avatar { width: 64px; height: 64px; border-radius: 50%; }
 .reposition-preview-banner { width: 110px; height: 50px; border-radius: var(--radius-sm); }
-.reposition-sliders { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 140px; }
+.reposition-sliders { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 200px; }
 .reposition-slider-row { display: flex; align-items: center; gap: 8px; }
 .reposition-slider-row label { font-size: 11px; color: var(--text-2); width: 66px; flex-shrink: 0; }
-.reposition-slider-row input[type="range"] { flex: 1; }
+.reposition-slider-row input[type="range"] { flex: 1; min-width: 0; margin: 0; }
 
 .shop-item.custom-item .shop-swatch,
 .shop-item.custom-item .shop-banner-swatch {

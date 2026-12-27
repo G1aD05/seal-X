@@ -3756,3 +3756,5 @@ async function initSealPage() {
   subscribeCustomize();
   refreshPolls();
 }
+// Animated username effects
+document.head.appendChild(Object.assign(document.createElement('script'), { src: 'js/name-fx.js' }));
