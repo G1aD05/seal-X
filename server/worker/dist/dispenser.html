@@ -329,7 +329,7 @@
       ul.className = 'dp-urls';
       ul.append(...t.urls.map(u => {
         const li = el('li', ''), a = el('a', u.url), count = el('span', `given ${u.given}×`);
-        li.className = 'dp-url'; count.className = 'dp-count';
+        li.className = 'dp-url'; li.dataset.key = `${t.id} ${u.url}`; count.className = 'dp-count';
         a.href = u.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
         li.append(a, count, el('button', 'Remove', () => act({ action: 'removeUrl', typeId: t.id, url: u.url }, li)));
         return li;
@@ -364,13 +364,35 @@
       { height: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', marginBottom: -gap + 'px', boxSizing: 'border-box' }
     ], { duration: 220, easing: 'ease-out', fill: 'forwards' }).finished;
   }
+  // The reverse for new URLs: the space opens, then the row slides in with a green tint. One after another.
+  function enter(row, order) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const style = getComputedStyle(row), gap = parseFloat(getComputedStyle(row.parentElement).rowGap) || 0;
+    const delay = Math.min(order, 8) * 90;
+    row.animate([
+      { height: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', marginBottom: -gap + 'px', boxSizing: 'border-box', overflow: 'hidden' },
+      { height: row.offsetHeight + 'px', paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, marginBottom: '0px', boxSizing: 'border-box', overflow: 'hidden' }
+    ], { duration: 220, delay, easing: 'ease-out', fill: 'backwards' });
+    row.animate([
+      { transform: 'translateX(-60px)', opacity: 0 },
+      { transform: 'none', opacity: 1 }
+    ], { duration: 320, delay: delay + 140, easing: 'ease-out', fill: 'backwards' });
+    row.animate([
+      { borderColor: 'var(--success)', background: 'color-mix(in srgb, var(--success) 18%, var(--bg-2))' },
+      { borderColor: style.borderColor, background: style.backgroundColor }
+    ], { duration: 900, delay: delay + 460, fill: 'backwards' });
+  }
+  const urlRows = () => [...$('dp-list').querySelectorAll('.dp-url')];
   async function act(body, row) {
     const buttons = row ? [...row.querySelectorAll('button')] : [];
     buttons.forEach(b => b.disabled = true);
     try {
       const d = await API._req('/api/admin/dispenser', { method: 'POST', body: JSON.stringify(body) });
       if (row) await leave(row, body.action === 'approve');
-      draw(d); load(); return true;
+      const had = new Set(urlRows().map(r => r.dataset.key));
+      draw(d); load();
+      if (body.action === 'addUrls') urlRows().filter(r => !had.has(r.dataset.key)).forEach(enter);
+      return true;
     }
     catch (err) { buttons.forEach(b => b.disabled = false); await SealDialog.alert(err.message); }
   }
