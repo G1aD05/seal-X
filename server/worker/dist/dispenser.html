@@ -41,6 +41,7 @@
     #dp-pending { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
     .dp-who { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
     .dp-actions { display: flex; gap: 8px; margin-left: auto; }
+    #dp-pending, .dp-urls { overflow-x: clip; } /* no scrollbar flash while a row slides out */
     .dp-empty { color: var(--text-3); font-size: 13px; }
     .pg-card a { color: var(--link); overflow-wrap: anywhere; }
     #dp-link:not(:empty) { margin: 10px 0; }
@@ -317,7 +318,7 @@
       const also = r.sharesDeviceWith.length ? `, same device as ${r.sharesDeviceWith.join(', ')}` : '';
       const row = document.createElement('div'), who = el('span', `${r.user}: ${r.days} days old, ${r.hours} h played${also}`), buttons = document.createElement('span');
       row.className = 'dp-url'; who.className = 'dp-who'; buttons.className = 'dp-actions';
-      buttons.append(el('button', 'Approve', () => act({ action: 'approve', user: r.user })), el('button', 'Deny', () => act({ action: 'deny', user: r.user })));
+      buttons.append(el('button', 'Approve', () => act({ action: 'approve', user: r.user }, row)), el('button', 'Deny', () => act({ action: 'deny', user: r.user }, row)));
       row.append(who, buttons);
       return row;
     }));
@@ -330,7 +331,7 @@
         const li = el('li', ''), a = el('a', u.url), count = el('span', `given ${u.given}×`);
         li.className = 'dp-url'; count.className = 'dp-count';
         a.href = u.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-        li.append(a, count, el('button', 'Remove', () => act({ action: 'removeUrl', typeId: t.id, url: u.url })));
+        li.append(a, count, el('button', 'Remove', () => act({ action: 'removeUrl', typeId: t.id, url: u.url }, li)));
         return li;
       }));
       if (!t.urls.length) { const li = el('li', 'No URLs yet.'); li.className = 'dp-empty'; ul.append(li); }
@@ -345,9 +346,33 @@
       input.type = 'number'; input.name = k; input.value = d.settings[k]; label.append(input); return label;
     }));
   }
-  async function act(body) {
-    try { draw(await API._req('/api/admin/dispenser', { method: 'POST', body: JSON.stringify(body) })); load(); return true; }
-    catch (err) { await SealDialog.alert(err.message); }
+  // Sends a row off before the list is redrawn: approvals leave to the right in green,
+  // removals and denials to the left in red, then the gap closes.
+  async function leave(row, approved) {
+    if (!row.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const color = approved ? 'var(--success)' : 'var(--danger)';
+    row.style.borderColor = color;
+    row.style.background = `color-mix(in srgb, ${color} 18%, var(--bg-2))`;
+    await row.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: `translateX(${approved ? 60 : -60}px)`, opacity: 0 }
+    ], { duration: 320, delay: 160, easing: 'ease-in', fill: 'forwards' }).finished;
+    const style = getComputedStyle(row), gap = parseFloat(getComputedStyle(row.parentElement).rowGap) || 0;
+    row.style.overflow = 'hidden';
+    await row.animate([
+      { height: row.offsetHeight + 'px', paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, marginBottom: '0px', boxSizing: 'border-box' },
+      { height: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', marginBottom: -gap + 'px', boxSizing: 'border-box' }
+    ], { duration: 220, easing: 'ease-out', fill: 'forwards' }).finished;
+  }
+  async function act(body, row) {
+    const buttons = row ? [...row.querySelectorAll('button')] : [];
+    buttons.forEach(b => b.disabled = true);
+    try {
+      const d = await API._req('/api/admin/dispenser', { method: 'POST', body: JSON.stringify(body) });
+      if (row) await leave(row, body.action === 'approve');
+      draw(d); load(); return true;
+    }
+    catch (err) { buttons.forEach(b => b.disabled = false); await SealDialog.alert(err.message); }
   }
   $('dp-add').onclick = async () => { if (await act({ action: 'addType', name: $('dp-name').value })) $('dp-name').value = ''; };
   $('dp-save').onclick = async () => { if (await act({ action: 'settings', settings: Object.fromEntries([...$('dp-settings').querySelectorAll('input')].map(i => [i.name, i.value])) })) await SealDialog.alert('Saved.'); };
