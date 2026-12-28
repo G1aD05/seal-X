@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""One source for Seal. Keep this file in the seal-X folder, with seal-server cloned next to it.
+
+  python3 ship.py sync            run once: brings the live copies back into server/public and server/
+  python3 ship.py "what changed"  every time after: build, deploy the Worker, update seal-server
+"""
+import filecmp, shutil, subprocess, sys
+from pathlib import Path
+
+X = Path(__file__).resolve().parent
+S = X.parent / 'seal-server'
+PUBLIC, DIST = X / 'server/public', X / 'server/worker/dist'
+GENERATED = {'offline-external.json', 'offline-manifest.json'}
+MARKER = X / 'server/.public-synced'  # written by sync; committed with the code
+SKIP_TOP = {'1', 'tools', 'gameIcons', 'uploads'}
+
+def run(cwd, *cmd):
+    print('$', ' '.join(cmd))
+    subprocess.run(cmd, cwd=cwd, check=True)
+
+def out(cwd, *cmd):
+    return subprocess.run(cmd, cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+def copy(a, b):
+    if b.exists() and filecmp.cmp(a, b, shallow=False):
+        return
+    b.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(a, b)
+    print('  copied', b.relative_to(X.parent))
+
+def sync():
+    if MARKER.exists():
+        sys.exit('Already synced. Running it again could overwrite newer work in public/ with old dist files.')
+    # The live frontend wins over public/.
+    for f in DIST.rglob('*'):
+        rel = f.relative_to(DIST)
+        if f.is_file() and rel.parts[0] not in SKIP_TOP and rel.name not in GENERATED | {'.DS_Store'}:
+            copy(f, PUBLIC / rel)
+    # The live server code wins over seal-X/server.
+    for name in out(S, 'git', 'ls-files', 'server').splitlines():
+        parts = Path(name).parts
+        if parts[1] not in ('public', 'data', 'worker') and parts[-1] != '.DS_Store':
+            copy(S / name, X / name)
+    MARKER.write_text('public/ was brought up to date from dist/\n')
+    print('\nDone. Check `git diff`, then commit. From now on edit server/public and server/ only, never dist.')
+
+def hand_edits():
+    # Changes that only repeat public/ or static/ are leftovers from a build, for example after a failed deploy.
+    listing = out(X, 'git', 'status', '--porcelain', '-z', '-uall', '--no-renames', 'server/worker/dist')
+    edited = []
+    for name in (entry[3:] for entry in listing.split('\0') if entry):
+        f = X / name
+        rel = f.relative_to(DIST)
+        sources = (PUBLIC / rel, X / 'static' / rel)
+        if f.is_file() and rel.name not in GENERATED and not any(s.is_file() and filecmp.cmp(f, s, shallow=False) for s in sources):
+            edited.append(name)
+    return edited
+
+def keep_offline_list():
+    # GitHub rate limits can leave the build with an empty or partial list. Keep the committed one then.
+    name = 'server/worker/dist/offline-external.json'
+    old = subprocess.run(['git', 'show', 'HEAD:' + name], cwd=X, capture_output=True).stdout
+    f = X / name
+    if old and (not f.exists() or f.stat().st_size < len(old) / 2):
+        f.write_bytes(old)
+        print('! The new offline file list is incomplete, so the previous one was kept. Set GITHUB_TOKEN to refresh it.')
+
+def ship(message):
+    if not MARKER.exists():
+        sys.exit('public/ has not been synced yet, so building would undo your live changes.\nRun: python3 ship.py sync')
+    edited = hand_edits()
+    if edited:
+        sys.exit('These dist files have hand edits. Move them into server/public first:\n  ' + '\n  '.join(edited))
+    run(S, 'git', 'pull', '--ff-only')
+    if out(S, 'git', 'status', '--porcelain').strip():
+        sys.exit('seal-server has uncommitted changes. Commit or discard them first.')
+    run(X / 'server/worker', 'node', 'build.mjs')
+    keep_offline_list()
+    run(X / 'server/worker', 'npx', '--yes', 'wrangler@3', 'deploy')
+    run(X, 'git', 'add', '-A', 'server')
+    if out(X, 'git', 'diff', '--cached', '--name-only').strip():
+        run(X, 'git', 'commit', '-m', message)
+    run(X, 'git', 'push')
+    for name in out(X, 'git', 'ls-files', 'server').splitlines():
+        if not name.startswith('server/worker/') and (X / name).is_file():
+            copy(X / name, S / name)
+    run(S, 'git', 'add', '-A', 'server')
+    if out(S, 'git', 'diff', '--cached', '--name-only').strip():
+        run(S, 'git', 'commit', '-m', message)
+        run(S, 'git', 'push')  # Render redeploys from this push
+    print('\nShipped.')
+
+if __name__ == '__main__':
+    if not (S / '.git').exists():
+        sys.exit(f'Clone seal-server to {S} first.')
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    sync() if sys.argv[1] == 'sync' else ship(sys.argv[1])
