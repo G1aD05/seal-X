@@ -33,6 +33,9 @@
     .pg-card textarea { display: block; width: 100%; box-sizing: border-box; margin: 8px 0; resize: vertical; }
     .pg-card input[type="number"] { width: 90px; }
     .pg-card label { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .dp-type { margin-top: 10px; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0 12px; }
+    .dp-type summary { cursor: pointer; padding: 10px 0; font-weight: 700; overflow-wrap: anywhere; }
+    .dp-type[open] { padding-bottom: 12px; }
     .dp-urls { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
     .dp-url { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 8px 8px 14px; background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius-md); }
     .dp-url a { flex: 1 1 200px; min-width: 0; }
@@ -239,7 +242,8 @@
       <p class="page-sub">Get your own proxy link.</p>
     </div>
 
-    <section class="pg-card"><p id="dp-msg" role="status">Loading…</p><p id="dp-link"></p><div id="dp-types"></div></section>
+    <section class="pg-card"><p id="dp-msg" role="status">Loading…</p><p id="dp-link"></p><div id="dp-types"></div>
+      <div class="dp-row"><button class="btn-ghost" id="dp-history" hidden></button></div><div id="dp-past"></div></section>
 
     <div id="dp-admin" hidden>
       <section class="pg-card">
@@ -286,7 +290,31 @@
   <script>
   (() => {
   const el = (tag, text, onclick) => { const e = document.createElement(tag); e.textContent = text; if (tag === 'button') e.className = 'btn-ghost'; if (onclick) e.onclick = onclick; return e; };
-  const show = url => { $('dp-link').replaceChildren(); if (!url) return; const a = el('a', url); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; $('dp-link').append(a); };
+  // A link as a row, styled like the staff URL list.
+  const linkRow = (url, at) => {
+    const li = el('li', ''), a = el('a', url), copy = el('button', 'Copy', async () => {
+      try { await navigator.clipboard.writeText(url); copy.textContent = 'Copied'; } catch { copy.textContent = 'Copy failed'; }
+      setTimeout(() => copy.textContent = 'Copy', 1500);
+    });
+    li.className = 'dp-url'; a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    li.append(a);
+    if (at) { const date = el('span', new Date(at).toLocaleDateString()); date.className = 'dp-count'; li.append(date); }
+    li.append(copy);
+    return li;
+  };
+  const linkList = (box, rows) => {
+    const ul = el('ul', ''); ul.className = 'dp-urls'; ul.append(...rows);
+    box.replaceChildren(ul);
+    rows.forEach(enter);
+  };
+  const show = url => { $('dp-link').replaceChildren(); if (url) linkList($('dp-link'), [linkRow(url)]); };
+  const openTypes = new Set(); // keeps dropdowns open when the list is redrawn
+  let past = [];
+  const setHistory = rows => {
+    past = rows; $('dp-past').replaceChildren();
+    $('dp-history').hidden = !past.length;
+    $('dp-history').textContent = `Previous links (${past.length})`;
+  };
   const when = t => t ? ' Next: ' + new Date(t).toLocaleString() : '';
 
   async function load() {
@@ -295,6 +323,7 @@
       const s = d.status;
       $('dp-msg').textContent = s ? s.error + when(s.nextAt) : 'Pick one type. Choose carefully, you only get one.';
       if (s) show(s.link);
+      setHistory((d.history || []).filter(h => h.url !== (s && s.link)));
       $('dp-types').replaceChildren(...d.types.map(t => {
         const b = el('button', t.name, () => get(t));
         b.disabled = !!s || !t.available;
@@ -324,7 +353,7 @@
     }));
     if (!d.pending.length) $('dp-pending').textContent = 'No one is waiting.';
     $('dp-list').replaceChildren(...d.types.map(t => {
-      const box = document.createElement('div'), ul = document.createElement('ul'), area = document.createElement('textarea');
+      const box = document.createElement('details'), head = el('summary', `${t.name} (${t.urls.length})`), ul = document.createElement('ul'), area = document.createElement('textarea');
       area.placeholder = 'One URL per line'; area.rows = 3;
       ul.className = 'dp-urls';
       ul.append(...t.urls.map(u => {
@@ -338,7 +367,9 @@
       const buttons = document.createElement('div'); buttons.className = 'dp-row';
       buttons.append(el('button', 'Add URLs', () => act({ action: 'addUrls', typeId: t.id, urls: area.value })),
         el('button', 'Delete type', async () => await SealDialog.confirm(`Delete “${t.name}” and its URLs?`) && act({ action: 'removeType', typeId: t.id })));
-      box.append(el('h3', t.name), ul, area, buttons);
+      box.className = 'dp-type'; box.open = openTypes.has(t.id);
+      box.ontoggle = () => box.open ? openTypes.add(t.id) : openTypes.delete(t.id);
+      box.append(head, ul, area, buttons);
       return box;
     }));
     $('dp-settings').replaceChildren(...Object.entries(LABELS).map(([k, text]) => {
@@ -396,13 +427,17 @@
     }
     catch (err) { buttons.forEach(b => b.disabled = false); await SealDialog.alert(err.message); }
   }
+  $('dp-history').onclick = () => {
+    if ($('dp-past').childElementCount) $('dp-past').replaceChildren();
+    else linkList($('dp-past'), past.map(h => linkRow(h.url, h.at)));
+  };
   $('dp-add').onclick = async () => { if (await act({ action: 'addType', name: $('dp-name').value })) $('dp-name').value = ''; };
   $('dp-save').onclick = async () => { if (await act({ action: 'settings', settings: Object.fromEntries([...$('dp-settings').querySelectorAll('input')].map(i => [i.name, i.value])) })) await SealDialog.alert('Saved.'); };
   $('dp-reset').onclick = async () => { if (await act({ action: 'reset', user: $('dp-user').value })) await SealDialog.alert('Reset.'); };
   for (const action of ['approve', 'revoke']) $('dp-' + action).onclick = async () => { if (await act({ action, user: $('dp-who').value })) $('dp-who').value = ''; };
   // Runs once the sign-in state is known, and again whenever it changes.
   document.addEventListener('seal:user-ready', () => {
-    $('dp-admin').hidden = true; $('dp-link').replaceChildren(); $('dp-types').replaceChildren();
+    $('dp-admin').hidden = true; $('dp-link').replaceChildren(); $('dp-types').replaceChildren(); setHistory([]);
     load();
     API._req('/api/admin/dispenser').then(d => { $('dp-admin').hidden = false; draw(d); }).catch(() => {});
   });
