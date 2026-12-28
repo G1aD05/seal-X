@@ -1,7 +1,7 @@
 // Animated username effects. Each player picks one in Edit Profile.
 (() => {
   const FX = ['void', 'gold', 'holo', 'neon', 'ember', 'frost', 'toxic', 'glitch', 'retro'];
-  const NAMES = '.profile-name,.leaderboard-name,.chat-username,.dc-mem-name,.dc-pop-name,.dc-item-label,.guestbook-author';
+  const NAMES = '#user-label,.profile-name,.leaderboard-name,.chat-username,.dc-mem-name,.dc-pop-name,.dc-item-label,.guestbook-author';
   let map = {};
 
   // Texture clipped to the letters. Each one scrolls by exactly one tile, so the loop has no seam.
