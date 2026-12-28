@@ -9,6 +9,9 @@
 if (process.env.PROXY_TO) { require('./proxy'); return; }
 
 const express = require('express');
+const ratings = require('./ratings');
+const analytics = require('./analytics');
+const dispenser = require('./dispenser');
 const session = require('express-session');
 const FileStore = require('session-file-store')(session);
 const bcrypt = require('bcryptjs');
@@ -520,7 +523,13 @@ function allShopItems() {
     ...AVATAR_COLORS.map(a => ({ ...a, kind: 'avatar' })),
     ...BANNERS.map(b => ({ ...b, kind: 'banner' })),
     ...TITLES.map(t => ({ ...t, kind: 'title' })),
-    ...CUSTOM_UNLOCKS
+    ...CUSTOM_UNLOCKS,
+    { id: 'fx-royal', kind: 'namefx', label: 'Royal', price: 2000, value: 'royal' },
+    { id: 'fx-galaxy', kind: 'namefx', label: 'Galaxy', price: 1800, value: 'galaxy' },
+    { id: 'fx-storm', kind: 'namefx', label: 'Storm', price: 1500, value: 'storm' },
+    { id: 'fx-inferno', kind: 'namefx', label: 'Inferno', price: 1200, value: 'inferno' },
+    { id: 'fx-sakura', kind: 'namefx', label: 'Sakura', price: 900, value: 'sakura' },
+    { id: 'fx-lovestruck', kind: 'namefx', label: 'Lovestruck', price: 750, value: 'lovestruck' }
   ];
 }
 function shopItemById(id) { return allShopItems().find(i => i.id === id); }
@@ -1544,6 +1553,7 @@ app.use((req, res, next) => {
 // Unpaid tax blocks the games (/1/*, playtime pings); unpaid tax or a chat revoke blocks every chat write.
 // Runs before the routes, like the jail check above. Paying the tax and reading chat stay open.
 app.use(goatPowers.enforcement(readDB));
+app.use(analytics.seen);
 
 // ── live banner updates (Server-Sent Events) ──────────────────
 // Every connected tab keeps one open GET request; when an admin
@@ -3612,6 +3622,9 @@ app.delete('/api/frontman/users/:username', requireTier6, (req, res) => {
 
   const burned = Math.max(0, Number(record.seals) || 0);
   ledger(db, 'burned', 'admin', burned);
+  ratings.forgetUser(db, lower);
+  analytics.forgetUser(db, lower);
+  dispenser.forgetUser(db, lower);
   delete db.users[lower];
   audit(db, req.session.user, 'delete-account', name, `Account deleted by Frontman${burned ? ` (${burned} Seals burned)` : ''}`);
   writeDB(db);
@@ -4855,6 +4868,7 @@ app.post('/api/seals/playtime-ping', requireLogin, (req, res) => {
     record.nowPlaying = { gameId: String(gameId).slice(0, 100), gameName: String(gameName).slice(0, 100), lastPing: now };
   }
   if (gameId) recordGamePlay(db, String(gameId).slice(0, 100), req.session.user, elapsed, now);
+  if (gameId) analytics.recordPlay(db, String(gameId).slice(0, 100), req.session.user, elapsed, now);
 
   let awarded = 0;
   while (record.playtime.accumSeconds >= PLAY_SEAL_INTERVAL_S && record.playtime.sealsToday < PLAY_DAILY_CAP) {
@@ -5453,7 +5467,8 @@ app.put('/api/profile/me', requireLogin, (req, res) => {
 });
 
 // ── Animated name effects (drawn by public/js/name-fx.js) ──
-const NAME_EFFECTS = ['void', 'gold', 'holo', 'neon', 'ember', 'frost', 'toxic', 'glitch', 'retro'];
+const NAME_EFFECTS = ['void', 'gold', 'holo', 'neon', 'ember', 'frost', 'toxic', 'glitch', 'retro', 'royal', 'galaxy', 'storm', 'inferno', 'sakura', 'lovestruck'];
+const SHOP_NAME_EFFECTS = ['royal', 'galaxy', 'storm', 'inferno', 'sakura', 'lovestruck']; // must be bought first
 app.get('/api/name-effects', (req, res) => {
   const out = {};
   for (const [key, record] of Object.entries(readDB().users)) {
@@ -5466,6 +5481,7 @@ app.put('/api/name-effects', requireLogin, (req, res) => {
   const effect = String((req.body || {}).effect || '');
   if (effect && !NAME_EFFECTS.includes(effect)) return res.status(400).json({ error: 'Unknown name effect.' });
   const db = readDB();
+  if (SHOP_NAME_EFFECTS.includes(effect) && !db.users[req.session.user.toLowerCase()].inventory.includes(`fx-${effect}`)) return res.status(403).json({ error: 'Buy that effect in the Shop first.' });
   db.users[req.session.user.toLowerCase()].profile.nameEffect = effect;
   writeDB(db);
   res.json({ effect });
@@ -5542,6 +5558,9 @@ function collectionRoutes(name) {
 }
 collectionRoutes('games');
 collectionRoutes('tools');
+ratings.mountRatings(app, { readDB, writeDB, requireLogin });
+dispenser.mountDispenser(app, { readDB, writeDB, requireLogin, requireTier3, requestDevice, requestIp });
+analytics.mountAnalytics(app, { readDB, writeDB, requireTier3, isTier9, live: () => notifyClients.keys() });
 
 // ── backup (so you can get at db.json without needing Render's
 // paid-only Shell tab, or any shell at all) ──────────────────────

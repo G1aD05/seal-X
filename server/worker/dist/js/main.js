@@ -3758,3 +3758,5 @@ async function initSealPage() {
 }
 // Animated username effects
 document.head.appendChild(Object.assign(document.createElement('script'), { src: 'js/name-fx.js' }));
+
+document.head.appendChild(Object.assign(document.createElement('script'), { src: 'js/name-fx-deluxe.js' }));

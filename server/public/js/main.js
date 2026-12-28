@@ -113,7 +113,7 @@ async function refreshUI() {
     analyticsLink = document.createElement('a');
     analyticsLink.id = 'dock-analytics';
     analyticsLink.href = '/analytics.html';
-    analyticsLink.className = 'dock-item';
+    analyticsLink.className = 'dock-item' + (/\/analytics(\.html)?$/.test(location.pathname) ? ' active' : '');
     analyticsLink.innerHTML = `<span class="dock-icon">${sealIcon('chart-column', { size: 17 })}</span><span class="dock-label">Analytics</span>`;
     analyticsDock.appendChild(analyticsLink);
   }
@@ -125,7 +125,7 @@ async function refreshUI() {
     dispenserLink = document.createElement('a');
     dispenserLink.id = 'dock-dispenser';
     dispenserLink.href = '/dispenser.html';
-    dispenserLink.className = 'dock-item';
+    dispenserLink.className = 'dock-item' + (/\/dispenser(\.html)?$/.test(location.pathname) ? ' active' : '');
     dispenserLink.innerHTML = `<span class="dock-icon">${sealIcon('link', { size: 17 })}</span><span class="dock-label">Proxies</span>`;
     dispenserDock.appendChild(dispenserLink);
   }
@@ -636,6 +636,14 @@ function openAdmin() {
     if (CURRENT_USER.isTier7 && window.Tier7Admin) Tier7Admin.setup();
   }
   organizeAdminPanel();
+  if (isT3 && !$('admin-analytics-link')) {
+    const link = document.createElement('a');
+    link.id = 'admin-analytics-link';
+    link.href = '/analytics.html';
+    link.textContent = 'Open analytics →';
+    link.style.cssText = 'display:inline-block;margin:0 0 12px;color:inherit;font-weight:600;';
+    $('admin-groups').before(link);
+  }
   $('admin-overlay').classList.remove('hidden');
   loadAdminPanelData();
 }
@@ -3750,3 +3758,5 @@ async function initSealPage() {
 }
 // Animated username effects
 document.head.appendChild(Object.assign(document.createElement('script'), { src: 'js/name-fx.js' }));
+
+document.head.appendChild(Object.assign(document.createElement('script'), { src: 'js/name-fx-deluxe.js' }));
