@@ -4001,6 +4001,14 @@ app.get('/api/admin/audit-log', requireTier4, (req, res) => {
 });
 
 // ── admin: Tier 3 can hand out Seals directly ──────────────────────
+// Rules for Tier 3 (Tier 4 and above are not limited): no giving to yourself,
+// a maximum per gift, and a maximum per admin per day (UTC).
+const T3_MAX_GIFT = 500;
+const T3_DAILY_GIFT_CAP = 2000;
+function t3GiftedToday(db, username) {
+  const g = (db.tier3Gifts || {})[username.toLowerCase()];
+  return g && g.day === t2Today() ? g.total : 0;
+}
 app.post('/api/admin/give-seals', requireTier3, (req, res) => {
   const { username: rawUsername, amount: rawAmount } = req.body || {};
   const username = String(rawUsername || '').trim();
@@ -4013,6 +4021,16 @@ app.post('/api/admin/give-seals', requireTier3, (req, res) => {
   const db = readDB();
   const record = db.users[username.toLowerCase()];
   if (!record) return res.status(404).json({ error: 'No account with that username exists.' });
+
+  const me = req.session.user;
+  if (!isTier4(me)) {
+    if (record.username.toLowerCase() === me.toLowerCase()) return res.status(403).json({ error: 'Rule: you can\u2019t give Seals to yourself.' });
+    if (amount > T3_MAX_GIFT) return res.status(400).json({ error: `Rule: Tier 3 can give at most ${T3_MAX_GIFT} Seals at a time.` });
+    const used = t3GiftedToday(db, me);
+    if (used + amount > T3_DAILY_GIFT_CAP) return res.status(400).json({ error: `Rule: daily limit is ${T3_DAILY_GIFT_CAP} Seals (${used} used today).` });
+    db.tier3Gifts = db.tier3Gifts || {};
+    db.tier3Gifts[me.toLowerCase()] = { day: t2Today(), total: used + amount };
+  }
 
   record.seals = Math.round((record.seals + amount) * 100) / 100;
   ledger(db, amount > 0 ? 'minted' : 'burned', 'admin', Math.abs(amount));
