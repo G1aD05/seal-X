@@ -13,6 +13,9 @@ aliens-eradication: address is built while running (https://cdn.statically.io/gh
 aliens-eradication: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom/
 b3313: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
 balatro: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+beatblock: could not list SomeRandomFella/portsandrips@master
+bendy-the-ink-machine: could not list arcade-v/unity@main
+bendy-the-ink-machine: could not list arcade-v/unity@main
 bitlife: nothing found for https://cdn.jsdelivr.net/gh/bit-73-life/25@main/Build/TemplateData/progressEmpty.Light.png
 bitlife: nothing found for https://cdn.jsdelivr.net/gh/bit-73-life/25@main/Build/TemplateData/progressFull.Light.png
 bitlife: nothing found for https://cdn.jsdelivr.net/gh/bit-73-life/25@main/Build/TemplateData/webgl-logo.png
@@ -54,7 +57,8 @@ deltarune: could not list arcade-v/gamemaker@latest
 deltarune_ch1: nothing found for https://cdn.jsdelivr.net/gh/genizy/web-port@
 deltarune_ch2: nothing found for https://cdn.jsdelivr.net/gh/genizy/web-port@
 deltarune_ch3: nothing found for https://cdn.jsdelivr.net/gh/genizy/web-port@
-deltatraveler: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity@main/deltatraveler/StreamingAssets
+deltatraveler: could not list arcade-v/unity@main
+deltatraveler: could not list arcade-v/unity@main
 doom: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom@ad89bdf/
 doom-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/gzdoom@ad89bdf/
 doom-64: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
@@ -99,19 +103,6 @@ five-nights-at-frickbears-2: address is built while running (https://fastly.jsde
 five-nights-at-frickbears-2: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
 five-nights-at-frickbears-2: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
 friday-night-funkin: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/fridayfunk/
-friday-night-funkin-b-sides: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-mid-fight-masses: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-neo: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-chara: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-fnaf: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-fnaf-2: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-fnaf-3: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-herobrine: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-hex: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-miku: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-sonic-exe: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-whitty: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-zardy: could not list arcade-v/fnf-mods@HEAD
 ghosts-and-goblins: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
 ghouls-and-ghosts: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
 granny: nothing found for https://cdn.jsdelivr.net/gh/testamalame/sef@main/sedk.js
@@ -201,6 +192,7 @@ newer-super-mario-bros-ds: nothing found for https://raw.githubusercontent.com/a
 newer-super-mario-bros-ds: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
 nova-craft: nothing found for https://cdn.jsdelivr.net/gh/genizy/google-class/nova-craft/assets/empty.svg
 nova-craft: address is built while running (https://cdn.jsdelivr.net/gh/genizy/google-class/nova-craft/assets/${p}.svg)
+one-night-as-freddy: could not list arcade-v/unity@main
 one-night-as-freddy: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity/one_night_as_freddy/StreamingAssets
 papas-bakeria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
 papas-burgeria: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/papa
@@ -246,6 +238,7 @@ rekkr: address is built while running (https://raw.githack.com/${GITHUB_REPO}/${
 rekkr: address is built while running (https://cdn.statically.io/gh/${GITHUB_REPO}@${GITHUB_BRANCH}/${encodedPath})
 resident-evil: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
 resident-evil-3: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
+slender: could not list arcade-v/unity@main
 snail-bob-7: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/your_game_here/your_swf_here.swf
 sonic-1: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/emulatorjs2@main/sonic_1/sonic_1.md
 sonic-1: nothing found for https://fastly.jsdelivr.net/gh/arcade-v/emulatorjs2@main/sonic_1/sonic_1.md
@@ -322,7 +315,8 @@ the-legend-of-zelda-ocarina-of-time: nothing found for https://raw.githubusercon
 the-man-from-the-window: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity/the_man_in_the_window/StreamingAssets
 the-worlds-hardest-game-2: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/world
 the-worlds-hardest-game-3: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/flash/world
-ultrakill: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/unity@main/ultrakill/StreamingAssets
+ultrakill: could not list arcade-v/unity@main
+ultrakill: could not list arcade-v/unity@main
 vib-ribbon: nothing found for https://raw.githubusercontent.com/arcade-v/emulatorjs/main/main/emulator/
 vib-ribbon: nothing found for https://raw.githack.com/arcade-v/emulatorjs/main/main/emulator/
 warioware: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
