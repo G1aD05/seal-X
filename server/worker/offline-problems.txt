@@ -99,6 +99,8 @@ five-nights-at-frickbears-2: address is built while running (https://fastly.jsde
 five-nights-at-frickbears-2: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
 five-nights-at-frickbears-2: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
 friday-night-funkin: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/fridayfunk/
+friday-night-funkin-soft: could not list arcade-v/die@HEAD
+friday-night-funkin-vs-tricky: could not list arcade-v/die@HEAD
 ghosts-and-goblins: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
 ghouls-and-ghosts: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
 granny: nothing found for https://cdn.jsdelivr.net/gh/testamalame/sef@main/sedk.js
