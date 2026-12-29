@@ -79,7 +79,7 @@ earthbound: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk
 earthbound-beginnings: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
 ecco-the-dolphin: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
 f-zero: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
-fallout: nothing found for https://cdn.jsdelivr.net/gh/bubbls/dosbox/
+fallout: could not list bubbls/dosbox@HEAD
 feed-and-grow-fish: address is built while running (https://cdn.jsdelivr.net/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
 feed-and-grow-fish: address is built while running (https://fastly.jsdelivr.net/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
 feed-and-grow-fish: address is built while running (https://gcore.jsdelivr.net/gh/${REPOSITORY}@main/${DIRECTORY}/${path})
