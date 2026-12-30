@@ -99,19 +99,6 @@ five-nights-at-frickbears-2: address is built while running (https://fastly.jsde
 five-nights-at-frickbears-2: address is built while running (https://testingcf.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
 five-nights-at-frickbears-2: address is built while running (https://gcore.jsdelivr.net/gh/${owner}/${repo}/${folder}/)
 friday-night-funkin: nothing found for https://cdn.jsdelivr.net/gh/arcade-v/fridayfunk/
-friday-night-funkin-b-sides: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-mid-fight-masses: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-neo: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-chara: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-fnaf: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-fnaf-2: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-fnaf-3: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-herobrine: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-hex: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-miku: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-sonic-exe: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-whitty: could not list arcade-v/fnf-mods@HEAD
-friday-night-funkin-vs-zardy: could not list arcade-v/fnf-mods@HEAD
 ghosts-and-goblins: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
 ghouls-and-ghosts: nothing found for https://raw.githubusercontent.com/yeodaienkyle-afk/EmulatorJS/main/data/latest/data/emulator.min.zip
 granny: nothing found for https://cdn.jsdelivr.net/gh/testamalame/sef@main/sedk.js
